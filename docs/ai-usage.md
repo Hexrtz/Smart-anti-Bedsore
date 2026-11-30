@@ -11,3 +11,4 @@
 | 2026-11-16 | Phatcharapon | Claude Code | แฟลช Node1 ลงบอร์ดจริงและต่อเข้า Gateway: แก้บั๊ก UDP socket (อ่าน ACK ก่อน `udp.begin()`), เปิด USB CDC | ทดสอบจริง: ACK ครบ, `live/fsr` ใน Firebase อัปเดตทุก 1 s, กด FSR ครบ 6 จุด |
 | 2026-11-16 | Phatcharapon | Claude Code | Gateway: DHT22 อ่านซ้ำก่อนนับว่าพลาด (ลด `sensor_fault` หลอก), รีเซ็ต `live/nodes/*/online` ตอนเริ่ม, ติดตั้ง systemd service | ทดสอบบน Pi: ไม่มี fault หลอกหลัง restart, node2 แสดง offline ถูกต้อง |
 | 2026-11-16 | Phatcharapon | Claude Code | ตั้ง `demo.time_scale: 60` สำหรับวิดีโอ Checkpoint | ต้องตั้งกลับเป็น 1 หลังอัด |
+| 2026-11-12 | Nantapong | Claude Code | ร่าง `tools/firebase_seed.py`, เพิ่ม dependency ใน `tools/requirements.txt` | |
