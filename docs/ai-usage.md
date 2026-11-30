@@ -12,3 +12,4 @@
 | 2026-11-16 | Phatcharapon | Claude Code | Gateway: DHT22 อ่านซ้ำก่อนนับว่าพลาด (ลด `sensor_fault` หลอก), รีเซ็ต `live/nodes/*/online` ตอนเริ่ม, ติดตั้ง systemd service | ทดสอบบน Pi: ไม่มี fault หลอกหลัง restart, node2 แสดง offline ถูกต้อง |
 | 2026-11-16 | Phatcharapon | Claude Code | ตั้ง `demo.time_scale: 60` สำหรับวิดีโอ Checkpoint | ต้องตั้งกลับเป็น 1 หลังอัด |
 | 2026-11-12 | Nantapong | Claude Code | ร่าง `tools/firebase_seed.py`, เพิ่ม dependency ใน `tools/requirements.txt` | |
+| 2026-11-17 | Nantapong | Claude Code | `dashboard/` หน้า Login, แผนที่แรงกด, พนักพิง, vitals, สถานะ Node, รายการ events (อ่านอย่างเดียว) | Nantapong รีวิวและทดสอบเอง |
