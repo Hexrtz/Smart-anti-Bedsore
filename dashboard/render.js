@@ -60,18 +60,17 @@ function fmtDateTime(ms) {
   const d = new Date(ms);
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${fmtTime(ms)}`;
 }
-export function fmtAgo(ms) {
-  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
-  if (s < 60) return `${s} วินาทีที่แล้ว`;
-  if (s < 3600) return `${Math.floor(s / 60)} นาทีที่แล้ว`;
-  return `${Math.floor(s / 3600)} ชม. ที่แล้ว`;
-}
-// ระยะเวลาเป็นหน่วยที่อ่านง่าย (ตัดเศษลงแบบเดียวกับ fmtAgo)
+// ระยะเวลาเป็นหน่วยที่อ่านง่าย (ตัดเศษลง)
 function fmtDuration(sec) {
   const s = Math.max(0, Math.round(sec));
   if (s < 60) return `${s} วินาที`;
   if (s < 3600) return `${Math.floor(s / 60)} นาที`;
-  return `${Math.floor(s / 3600)} ชม.`;
+  if (s < 86400) return `${Math.floor(s / 3600)} ชม.`;
+  return `${Math.floor(s / 86400)} วัน`;
+}
+// วันนี้แสดงแค่เวลา วันอื่นมีวันที่ด้วย (dd/mm hh:mm:ss)
+function fmtStamp(ms) {
+  return new Date(ms).toDateString() === new Date().toDateString() ? fmtTime(ms) : fmtDateTime(ms);
 }
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -232,12 +231,19 @@ function rssiText(rssi) {
   return `RSSI ${rssi} dBm (${q})`;
 }
 
+// สถานะ node ดูจาก online อย่างเดียว (last_seen เปลี่ยนเฉพาะตอน online/offline สลับ จึงบอกความสดไม่ได้)
+// ถ้า live/updated เก่าเกิน STALE_S ค่า online อาจค้าง ให้ทุก node เป็นสีเทา "ไม่ทราบสถานะ"
+let nodesDrawnStale = null;   // สถานะ stale ตอนวาดล่าสุด tick() ใช้ดูว่าต้องวาดใหม่ไหม
+
 export function renderNodes(nodes) {
   nodesCache = nodes || {};
+  const stale = isStale();
+  nodesDrawnStale = stale;
   const list = $("node-list");
   list.replaceChildren();
   const ids = Object.keys(nodesCache).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-  $("nodes-count").textContent = ids.length ? `${ids.filter((i) => nodesCache[i]?.online).length}/${ids.length} ออนไลน์` : "";
+  $("nodes-count").textContent = !ids.length ? "" : stale ? "ไม่ทราบสถานะ"
+    : `${ids.filter((i) => nodesCache[i]?.online).length}/${ids.length} ออนไลน์`;
   if (!ids.length) {
     list.append(el("li", "empty", "ยังไม่มี Node รายงานเข้ามา"));
     return;
@@ -245,14 +251,15 @@ export function renderNodes(nodes) {
   for (const id of ids) {
     const n = nodesCache[id] || {};
     const faults = Array.isArray(n.faults) ? n.faults : [];   // RTDB ไม่เก็บ array ว่าง จึงอาจไม่มี field นี้
-    const li = el("li", `node ${n.online ? "node-on" : "node-off"}`);
+    const cls = stale ? "node-unknown" : n.online ? "node-on" : "node-off";
+    const li = el("li", `node ${cls}`);
     li.append(el("span", "node-dot"));
     const main = el("div", "node-main");
     const title = el("div", "node-title");
-    title.append(el("strong", "", id), el("span", "node-state", n.online ? "ออนไลน์" : "ออฟไลน์"));
+    title.append(el("strong", "", id),
+      el("span", "node-state", stale ? "ไม่ทราบสถานะ" : n.online ? "ออนไลน์" : "ออฟไลน์"));
     const meta = el("div", "node-meta");
-    meta.append(el("span", "", rssiText(n.rssi)), el("span", "node-seen", ""));
-    meta.lastChild.dataset.seen = isNum(n.last_seen) ? n.last_seen : "";
+    meta.append(el("span", "", rssiText(n.rssi)));
     main.append(title, meta);
     const chips = el("div", "node-faults");
     if (faults.length) faults.forEach((f) => chips.append(el("span", "chip chip-bad", SENSOR_TH[f] || f)));
@@ -261,7 +268,6 @@ export function renderNodes(nodes) {
     li.append(main);
     list.append(li);
   }
-  refreshAgo();
 }
 
 // ============================================================================
@@ -370,22 +376,21 @@ export function setUpdated(ms) {
   lastUpdated = isNum(ms) ? ms : null;
 }
 
-function refreshAgo() {
-  document.querySelectorAll(".node-seen").forEach((s) => {
-    s.textContent = s.dataset.seen ? `ล่าสุด ${fmtAgo(Number(s.dataset.seen))}` : "";
-  });
+// ความสดของข้อมูลทั้งหน้าดูจาก live/updated อย่างเดียว (ไม่ใช้ last_seen ของ node)
+function isStale() {
+  return lastUpdated === null || (Date.now() - lastUpdated) / 1000 > STALE_S;
 }
 
-// เรียกจาก setInterval ทุก 1 วินาที: เช็กว่า Gateway ยังเขียน live/updated อยู่ไหม (ไม่ใช้ last_seen ของ node)
+// เรียกจาก setInterval ทุก 1 วินาที: เช็กว่า Gateway ยังเขียน live/updated อยู่ไหม
 export function tick() {
   const banner = $("stale-banner");
   const pill = $("link-pill");
   const ageS = lastUpdated === null ? null : (Date.now() - lastUpdated) / 1000;
-  const stale = ageS === null || ageS > STALE_S;
+  const stale = isStale();
   if (stale) {
     banner.textContent = ageS === null
       ? "⚠ Gateway ขาดการเชื่อมต่อ: ยังไม่เคยได้รับข้อมูล (live/updated)"
-      : `⚠ Gateway ขาดการเชื่อมต่อ: ไม่มีข้อมูลใหม่ ${fmtDuration(ageS)} (ล่าสุด ${fmtTime(lastUpdated)}) ค่าที่แสดงอาจไม่ใช่ค่าปัจจุบัน`;
+      : `⚠ Gateway ขาดการเชื่อมต่อ: ไม่มีข้อมูลใหม่ ${fmtDuration(ageS)} (ล่าสุด ${fmtStamp(lastUpdated)}) ค่าที่แสดงอาจไม่ใช่ค่าปัจจุบัน`;
     pill.textContent = "Gateway ขาดการเชื่อมต่อ";
     pill.className = "pill pill-bad";
   } else {
@@ -394,7 +399,7 @@ export function tick() {
   }
   banner.hidden = !stale;
   document.querySelector(".grid").classList.toggle("is-stale", stale);
-  refreshAgo();
+  if (stale !== nodesDrawnStale) renderNodes(nodesCache);   // สลับ node เป็นเทา/กลับเป็นสีตาม online
 }
 
 export function resetAll() {
