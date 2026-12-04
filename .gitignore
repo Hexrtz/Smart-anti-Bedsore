@@ -21,3 +21,5 @@ node_modules/
 .idea/
 dashboard/firebase-config.js
 .firebase/
+# notifier (log ของเครื่อง ห้าม commit; notifier.db ถูกกันโดย *.db แล้ว)
+notifier/latency.csv
