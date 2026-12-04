@@ -14,6 +14,9 @@ WorkingDirectory=/home/rpi/Smart-anti-Bedsore
 ExecStart=/home/rpi/Smart-anti-Bedsore/.venv/bin/python notifier/notifier.py
 Restart=always
 RestartSec=5
+# systemctl stop ส่ง SIGTERM แล้วรอ ปกติ notifier ปิดเองใน ~1 วินาที (Firebase listener รอสูงสุด 1 s)
+# ค่า default คือ 90 s ตั้ง 10 s ไว้ ถ้าค้างจริง systemd จะ SIGKILL เร็วขึ้น (ข้อมูลใน notifier.db commit ทุกครั้งอยู่แล้ว)
+TimeoutStopSec=10
 # ให้ log ขึ้น journalctl ทันที ไม่ค้างใน buffer
 Environment=PYTHONUNBUFFERED=1
 

@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "beds": {
+      "$bed": {
+        ".read": "auth != null",
+        "live": { ".write": false },
+        "history": {
+          ".write": false,
+          "$day": { ".indexOn": ["ts"] }
+        },
+        "events": {
+          ".indexOn": ["ts"],
+          "$id": {
+            ".write": false,
+            "ack": { ".write": "auth != null && !data.exists()" }
+          }
+        },
+        "commands": { ".write": "auth != null" }
+      }
+    }
+  }
+}
