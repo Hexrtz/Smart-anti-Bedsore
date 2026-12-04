@@ -32,7 +32,7 @@ const BACKREST = {
   up:     { th: "ยกขึ้น (45°)", angle: 45, cls: "st-ok" },
   fault:  { th: "ขัดข้อง: ต้อง reset", angle: null, cls: "st-fault" },
 };
-const EVENT_TH = {
+export const EVENT_TH = {
   choke: "สำลัก", pressure: "แรงกดทับสะสมเกินกำหนด", pull_cord: "ผู้ป่วยดึงสายขอความช่วยเหลือ",
   fever: "มีไข้", node_offline: "Node ขาดการเชื่อมต่อ", motor_fault: "มอเตอร์พนักพิงขัดข้อง",
   sensor_fault: "เซนเซอร์ขัดข้อง",
@@ -56,7 +56,7 @@ export function fmtTime(ms) {
   const d = new Date(ms);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
-function fmtDateTime(ms) {
+export function fmtDateTime(ms) {
   const d = new Date(ms);
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${fmtTime(ms)}`;
 }
@@ -73,7 +73,7 @@ function fmtDuration(sec) {
   if (s < 3600) return `${Math.floor(s / 60)} นาที`;
   return `${Math.floor(s / 3600)} ชม.`;
 }
-function el(tag, cls, text) {
+export function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;

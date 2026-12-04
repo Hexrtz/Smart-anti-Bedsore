@@ -106,6 +106,16 @@
         </svg>
         <div id="backrest-state" class="state-chip">—</div>
       </div>
+      <!-- D4 ควบคุมพนักพิง (control.js) -->
+      <div class="ctl">
+        <div class="ctl-buttons">
+          <button id="ctl-up" class="btn-ctl" type="button" disabled>▲ ยก</button>
+          <button id="ctl-down" class="btn-ctl" type="button" disabled>▼ ลด</button>
+          <button id="ctl-reset" class="btn-ctl btn-reset" type="button" hidden disabled>รีเซ็ตมอเตอร์</button>
+        </div>
+        <p id="ctl-reason" class="ctl-reason" hidden></p>
+        <p id="ctl-status" class="ctl-status" role="status" hidden></p>
+      </div>
     </article>
 
     <!-- Vitals -->
@@ -127,11 +137,28 @@
 
     <!-- Events -->
     <article class="card card-events">
-      <div class="card-head"><h2>เหตุการณ์ล่าสุด</h2><span id="events-count" class="muted small"></span></div>
+      <div class="card-head">
+        <h2>เหตุการณ์ล่าสุด</h2>
+        <span id="events-count" class="muted small"></span>
+        <button id="sound-btn" class="btn-ghost btn-sound" type="button" aria-pressed="false">🔕 เปิดเสียงเตือน</button>
+      </div>
+      <p id="alert-note" class="alert-note" role="status" hidden></p>
       <ol id="event-list" class="event-list"></ol>
     </article>
   </main>
 </section>
+
+<!-- หน้าต่างยืนยันคำสั่งพนักพิง (control.js) -->
+<dialog id="confirm-dialog" class="confirm">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="confirm-actions">
+      <button value="cancel" class="btn-ghost" type="submit">ยกเลิก</button>
+      <button id="confirm-ok" value="ok" class="btn-primary" type="submit"></button>
+    </div>
+  </form>
+</dialog>
 
 <p id="boot-error" class="boot-error" hidden></p>
 
