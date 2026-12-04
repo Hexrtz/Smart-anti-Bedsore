@@ -52,7 +52,7 @@ export function startHistory(database, basePath) {
     setStatus("โหลด Chart.js จาก cdnjs ไม่ได้ (ตรวจอินเทอร์เน็ต)", true);
     return;
   }
-  load();
+  void load();   // load() จัดการ error เองใน try/catch แล้วแสดงในส่วนกราฟ
 }
 
 export function stopHistory() {
@@ -140,7 +140,12 @@ function downsample(pts, from, to) {
 function draw(rows, from, to, days, tookMs) {
   const { s, byType } = split(rows, from, to);
   const used = (k) => s[k].length;
-  const typeText = Object.entries(byType).sort().map(([t, n]) => `${t} ${n.toLocaleString()}`).join(" · ");
+  // เรียงตามชื่อ type (string) แบบ code unit เหมือนเดิม ไม่ปล่อยให้ sort แปลง [type, count] เป็น string เอง
+  const byName = ([a], [b]) => {
+    if (a < b) return -1;
+    return a > b ? 1 : 0;
+  };
+  const typeText = Object.entries(byType).sort(byName).map(([t, n]) => `${t} ${n.toLocaleString()}`).join(" · ");
   $("history-summary").textContent =
     `ดึงมา ${rows.length.toLocaleString()} แถว จาก ${days.map((d) => `history/${d}`).join(", ")}` +
     ` ใน ${(tookMs / 1000).toFixed(1)} วินาที` + (typeText ? ` (${typeText})` : "") +
@@ -213,7 +218,7 @@ document.querySelectorAll("#history-view [data-range]").forEach((btn) => {
     range = btn.dataset.range;
     document.querySelectorAll("#history-view [data-range]").forEach((b) =>
       b.setAttribute("aria-pressed", String(b === btn)));
-    load();
+    void load();   // เหมือนข้างบน: error ถูกจัดการใน load()
   });
 });
 $("history-refresh").addEventListener("click", load);
