@@ -240,3 +240,49 @@ button { font: inherit; cursor: pointer; }
 }
 @media (max-width: 1100px) { .history-charts { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .history { padding: 0 16px 16px; } }
+/* ---------- D3 แจ้งเตือน (alerts.js) ---------- */
+.card-events .card-head { flex-wrap: wrap; align-items: center; }
+.card-events .card-head h2 { margin-right: auto; }
+.btn-sound { padding: 4px 10px; font-size: .82rem; }
+.btn-sound.sound-on { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); font-weight: 600; }
+.btn-sound.sound-attention { border-color: var(--bad); color: var(--bad); font-weight: 600; animation: blink 1s ease-in-out infinite; }
+.alert-note { margin: 0; padding: 6px 10px; border-radius: 8px; font-size: .85rem; font-weight: 600; }
+.note-ok { background: var(--ok-bg); color: var(--ok); }
+.note-warn { background: var(--warn-bg); color: var(--warn); }
+.note-bad { background: var(--bad-bg); color: var(--bad); }
+.event.ev-open { box-shadow: 0 0 0 2px currentColor inset; }
+.event.ev-open.ev-critical { color: var(--bad); }
+.event.ev-open.ev-warn { color: var(--warn); }
+.event.ev-open .event-title, .event.ev-open .event-detail { color: var(--ink); }
+.event.ev-open .event-time { color: var(--muted); }
+.event.ev-acked { background: #fafbfc; border-left-color: var(--line); opacity: .78; }
+.event.ev-acked .sev { opacity: .6; }
+.ack-row { margin-top: 6px; }
+.btn-ack {
+  border: 0; border-radius: 8px; padding: 5px 14px; background: var(--ink); color: #fff; font-weight: 600; font-size: .85rem;
+}
+.btn-ack:disabled { opacity: .55; cursor: wait; }
+.ack-by { margin: 4px 0 0; font-size: .8rem; color: var(--ok); font-weight: 600; }
+
+/* ---------- D4 ควบคุมพนักพิง (control.js) ---------- */
+.card-backrest { overflow-y: auto; }
+.ctl { display: flex; flex-direction: column; gap: 6px; }
+.ctl-buttons { display: flex; gap: 8px; }
+.btn-ctl {
+  flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font-weight: 600;
+}
+.btn-ctl:disabled { background: var(--bg); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.btn-reset { background: var(--bad); border-color: var(--bad); }
+.ctl-reason { margin: 0; font-size: .82rem; color: var(--muted); }
+.ctl-status { margin: 0; padding: 6px 10px; border-radius: 8px; font-size: .85rem; font-weight: 600; }
+.ctl-status.cs-wait { background: #e8effd; color: var(--accent); }
+.ctl-status.cs-ok { background: var(--ok-bg); color: var(--ok); }
+.ctl-status.cs-bad { background: var(--bad-bg); color: var(--bad); }
+.ctl-status.cs-none { background: var(--bg); color: var(--muted); }
+.confirm { border: 0; border-radius: var(--radius); padding: 22px; width: min(420px, calc(100vw - 32px)); box-shadow: var(--shadow); }
+.confirm::backdrop { background: rgba(15, 23, 42, .45); }
+.confirm p { margin: 10px 0 18px; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.btn-primary { border: 0; border-radius: 8px; padding: 7px 16px; background: var(--accent); color: #fff; font-weight: 600; }
+@media (min-width: 1101px) and (max-height: 800px) { .card-backrest #backrest-svg { max-height: 112px; } }

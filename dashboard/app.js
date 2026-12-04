@@ -8,9 +8,13 @@ import { getDatabase, ref, onValue, query, orderByChild, limitToLast }
 import { firebaseConfig } from "./firebase-config.js";
 import {
   BED_ID, EVENTS_LIMIT, initStatic, showView, showBootError, setLoginBusy, setUser,
-  renderFsr, renderBackrest, renderVitals, renderNodes, renderEvents, setUpdated, tick, resetAll,
+  renderFsr, renderBackrest, renderVitals, renderNodes, setUpdated, tick, resetAll,
 } from "./render.js";
 import { startHistory, stopHistory } from "./history.js";
+import { startAlerts, stopAlerts, renderAlerts } from "./alerts.js";
+import {
+  startControl, stopControl, setControlBackrest, setControlUpdated, setCommand, controlTick,
+} from "./control.js";
 
 const AUTH_ERROR_TH = {
   "auth/invalid-credential": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
@@ -40,18 +44,21 @@ function listen(path, cb) {
     (err) => console.error(`อ่าน ${path} ไม่ได้:`, err.code || err)));
 }
 
-function startDashboard() {
+function startDashboard(email) {
+  startAlerts(db, base, email);
+  startControl(db, base, email);
   listen("live/fsr", renderFsr);
   listen("live/vitals", renderVitals);
-  listen("live/backrest", renderBackrest);
+  listen("live/backrest", (b) => { renderBackrest(b); setControlBackrest(b); });
   listen("live/nodes", renderNodes);
-  listen("live/updated", (ms) => { setUpdated(ms); tick(); });
+  listen("live/updated", (ms) => { setUpdated(ms); tick(); setControlUpdated(ms); });
+  listen("commands/backrest", setCommand);
   // ดึงเฉพาะ EVENTS_LIMIT รายการล่าสุดตาม ts (ควรมี ".indexOn": ["ts"] ใน Rules ของ events)
   const q = query(ref(db, `${base}/events`), orderByChild("ts"), limitToLast(EVENTS_LIMIT));
-  unsubs.push(onValue(q, (snap) => renderEvents(snap.val()),
+  unsubs.push(onValue(q, (snap) => renderAlerts(snap.val()),
     (err) => console.error("อ่าน events ไม่ได้:", err.code || err)));
   tick();
-  clock = setInterval(tick, 1000);
+  clock = setInterval(() => { tick(); controlTick(); }, 1000);
   startHistory(db, base);   // history ใช้ get() ตอนกดเท่านั้น ไม่ฟังต่อเนื่อง
 }
 
@@ -61,6 +68,8 @@ function stopDashboard() {
   clearInterval(clock);
   clock = null;
   stopHistory();
+  stopAlerts();
+  stopControl();
   resetAll();
 }
 
@@ -68,7 +77,7 @@ onAuthStateChanged(auth, (user) => {
   if (user) {
     setUser(user.email);
     showView("dash");
-    if (!unsubs.length) startDashboard();
+    if (!unsubs.length) startDashboard(user.email);
   } else {
     stopDashboard();
     setUser("");
