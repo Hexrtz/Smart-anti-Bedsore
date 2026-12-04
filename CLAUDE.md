@@ -39,7 +39,7 @@
 ```
 Node1 (ESP32-S3)  FSR402 x6 + สายดึงฉุกเฉิน ──┐
                                               ├─ Wi-Fi (Hotspot "PETCH") UDP:5005 + ACK/Retry ─> Gateway (Raspberry Pi 4) ─ HTTPS/TLS ─> Firebase RTDB ─> Web Dashboard
-Node2 (ESP32-S3 N8R2)  INMP441 (TinyML) + MLX90614 ┘                                              DHT22, MQ-135 (ADS1115)                  └─> Telegram bot
+Node2 (ESP32-S3 N16R8) INMP441 (TinyML) + MLX90614 ┘                                              DHT22, MQ-135 (ADS1115)                  └─> Telegram bot
                                                                                                   PRIK-KEE-NOO (VNH7040) → JGY-370 → พนักพิง, Limit switch x2
 ```
 
@@ -145,7 +145,7 @@ Test plan ต้องมี failure cases: Wi-Fi หลุด, ตัด intern
 
 ## ฮาร์ดแวร์และกลไก
 
-- ESP32-S3 N8R2 x2, FSR402 Long Tail x6 + แผ่นรอง, มอเตอร์ JGY-370 worm gear 6V 10 rpm แกน 6 มม. D ต่อตรงที่บานพับ (ล็อกตัวเองเมื่อไฟดับ), Limit switch V-152-1C25 x2
+- ESP32-S3 x2 (Node2 = N16R8: flash 16MB + OPI PSRAM 8MB, ตรวจด้วย esptool 4 ธ.ค.; แฟลช Node2 ด้วย `arduino-cli compile -u -b "esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=default_8MB,PSRAM=opi,CDCOnBoot=cdc"` ในโฟลเดอร์ `node2/src/cough_detector`), FSR402 Long Tail x6 + แผ่นรอง, มอเตอร์ JGY-370 worm gear 6V 10 rpm แกน 6 มม. D ต่อตรงที่บานพับ (ล็อกตัวเองเมื่อไฟดับ), Limit switch V-152-1C25 x2
 - Fusion design "system bed": เตียง 1:6 (320 × 181 × 120 มม.), Backrest hinge 0–45°, กล่อง Gateway 145 × 95 × 41 มม. (Base/Lid + dummy Pi/Driver/ADS1115) พิมพ์ Bambu H2S โมเดลคนลบออกแล้ว
 - Fusion MCP ใช้ได้จาก Claude Desktop (ต้องเปิด Fusion ก่อน)
 

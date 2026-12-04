@@ -59,6 +59,7 @@ SEND_RETRY_S = 10                     # ส่งครั้งแรกไม�
 ACK_BUTTON = "รับทราบ"
 DELETED = "__deleted__"               # acked_by พิเศษ: event ถูกลบจาก Firebase หยุดส่งซ้ำ
 LISTENER_CLOSE_S = 1.0                # ตอนปิด รอ Firebase listener ปิดนานสุดเท่านี้
+LISTENER_CHECK_S = 5                  # เช็กทุกกี่วินาทีว่า Firebase listener ยังทำงานอยู่ไหม
 
 log = logging.getLogger("notifier")
 
@@ -219,13 +220,15 @@ class Notifier:
         self.tasks: list[asyncio.Task] = []
         self.listener = None
         self.closing = False
+        self.sending: set[str] = set()   # event ที่กำลังรอ Telegram ตอบอยู่ (กัน worker กับ scheduler ส่งซ้อน)
 
     # ---------- เริ่ม/หยุด (เรียกจาก post_init / post_shutdown ของ telegram Application) ----------
     async def start(self, bot):
         self.bot = bot
         self.loop = asyncio.get_running_loop()
         self.queue = asyncio.Queue()
-        self.tasks = [asyncio.create_task(self._worker()), asyncio.create_task(self._scheduler())]
+        self.tasks = [asyncio.create_task(self._worker()), asyncio.create_task(self._scheduler()),
+                      asyncio.create_task(self._watch_listener())]
         # สร้าง listener จาก daemon thread: thread ที่ firebase-admin สร้างต่อจะเป็น daemon ตามไปด้วย
         self.listener = await in_daemon_thread(self.store.listen_events, self._from_firebase_thread)
         log.info("listening beds/%s/events (start_ms=%d, repeat %ds x%d)",
@@ -262,6 +265,25 @@ class Notifier:
             asyncio.run_coroutine_threadsafe(self.queue.put((event_type, path, data, received)), self.loop)
         except RuntimeError:
             pass                                      # event loop ปิดไปแล้ว (ระหว่างปิดโปรแกรม)
+
+    async def _watch_listener(self):
+        """เปิด Firebase listener ใหม่ถ้ามันตาย
+
+        firebase-admin ต่อ stream ใหม่เองตอนเน็ตสะดุด แต่ถ้าต่อใหม่ไม่สำเร็จ (เช่น DNS ล้มตอน Wi-Fi หลุด)
+        thread ของมันจะ crash แล้วหยุดเงียบ ๆ notifier จะไม่ได้ event ใหม่อีกเลย (เจอตอน failure test F1)
+        listener ใหม่จะได้ put "/" ทั้งก้อนก่อน event ที่เกิดระหว่างหลุดและยังไม่ได้ส่งจึงถูกส่งตามปกติ
+        """
+        while True:
+            await asyncio.sleep(LISTENER_CHECK_S)
+            thread = getattr(self.listener, "_thread", None)   # ListenerRegistration._thread ของ firebase-admin
+            if self.closing or thread is None or thread.is_alive():
+                continue
+            log.warning("Firebase listener หยุดทำงาน (เน็ตหลุด) เปิดใหม่")
+            try:
+                self.listener = await in_daemon_thread(self.store.listen_events, self._from_firebase_thread)
+                log.info("Firebase listener กลับมาแล้ว")
+            except Exception as e:                    # เน็ตยังไม่กลับ: ลองใหม่รอบหน้า
+                log.warning("เปิด listener ใหม่ไม่ได้: %s (ลองใหม่ใน %ds)", e, LISTENER_CHECK_S)
 
     async def _worker(self):
         """ประมวลผลการเปลี่ยนแปลงทีละอันตามลำดับ (ack จะไม่แซงการส่งข้อความของ event เดียวกัน)"""
@@ -331,12 +353,15 @@ class Notifier:
     # ---------- ส่ง Telegram ----------
     async def _send(self, eid: str, text: str, first: bool) -> bool:
         kb = InlineKeyboardMarkup([[InlineKeyboardButton(ACK_BUTTON, callback_data=f"ack:{eid}")]])
+        self.sending.add(eid)
         try:
             msg = await self.bot.send_message(self.chat_id, text, parse_mode="HTML", reply_markup=kb)
         except TelegramError as e:
             log.warning("send %s failed: %s (ลองใหม่ใน %ds)", eid, e, SEND_RETRY_S)
             self.state.tried(eid, now_ms())
             return False
+        finally:
+            self.sending.discard(eid)
         sent_ms = now_ms()                            # เวลาที่ Telegram API ตอบว่าส่งสำเร็จ
         self.state.sent(eid, msg.chat_id, msg.message_id, text, sent_ms)
         row = self.state.get(eid)
@@ -352,6 +377,9 @@ class Notifier:
             await asyncio.sleep(SCHED_EVERY_S)
             try:
                 for row in self.state.open_alerts():
+                    # กำลังส่งอยู่ (เช่นเน็ตเพิ่งกลับ Telegram ตอบช้า) ยังนับ sends = 0 ถ้าไม่ข้ามจะส่งซ้ำ (เจอตอน F1 รอบ 2)
+                    if row["event_id"] in self.sending:
+                        continue
                     since = (now_ms() - (row["last_try_ms"] or 0)) / 1000
                     if row["sends"] == 0 and since >= SEND_RETRY_S:
                         await self._send(row["event_id"], row["text"], first=True)
