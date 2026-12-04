@@ -27,6 +27,7 @@ import csv
 import logging
 import os
 import sqlite3
+import threading
 import time
 from pathlib import Path
 
@@ -57,12 +58,44 @@ SCHED_EVERY_S = 5                     # รอบเช็กส่งซ้ำ 
 SEND_RETRY_S = 10                     # ส่งครั้งแรกไม่สำเร็จ ลองใหม่ทุกกี่วินาที
 ACK_BUTTON = "รับทราบ"
 DELETED = "__deleted__"               # acked_by พิเศษ: event ถูกลบจาก Firebase หยุดส่งซ้ำ
+LISTENER_CLOSE_S = 1.0                # ตอนปิด รอ Firebase listener ปิดนานสุดเท่านี้
 
 log = logging.getLogger("notifier")
 
 
 def now_ms() -> int:
     return int(time.time() * 1000)
+
+
+def in_daemon_thread(fn, *args) -> asyncio.Future:
+    """เหมือน asyncio.to_thread แต่รัน fn ใน daemon thread
+
+    ต่างกันตรงที่ตอนออกโปรแกรม Python ไม่รอ daemon thread (thread ของ to_thread ต้องรอจนจบ)
+    และ thread ที่ fn สร้างจะเป็น daemon ด้วย เพราะ threading.Thread สืบค่า daemon จาก thread ที่สร้างมัน
+    ใช้กับงานของ firebase-admin ที่อาจค้างใน recv() ได้นานถึง ~30 วินาที
+    """
+    loop = asyncio.get_running_loop()
+    fut = loop.create_future()
+
+    def deliver(ok: bool, value):
+        if not fut.done():                    # คนรอเลิกรอไปแล้ว (wait_for หมดเวลา) ก็ไม่ต้องใส่ผล
+            if ok:
+                fut.set_result(value)
+            else:
+                fut.set_exception(value)
+
+    def runner():
+        try:
+            ok, value = True, fn(*args)
+        except Exception as e:                # ส่ง error กลับไปให้ฝั่ง await จัดการ
+            ok, value = False, e
+        try:
+            loop.call_soon_threadsafe(deliver, ok, value)
+        except RuntimeError:
+            pass                              # event loop ปิดไปแล้ว ไม่มีใครรอผลนี้
+
+    threading.Thread(target=runner, name=f"daemon-{fn.__name__}", daemon=True).start()
+    return fut
 
 
 def load_env() -> None:
@@ -185,6 +218,7 @@ class Notifier:
         self.queue: asyncio.Queue | None = None
         self.tasks: list[asyncio.Task] = []
         self.listener = None
+        self.closing = False
 
     # ---------- เริ่ม/หยุด (เรียกจาก post_init / post_shutdown ของ telegram Application) ----------
     async def start(self, bot):
@@ -192,21 +226,42 @@ class Notifier:
         self.loop = asyncio.get_running_loop()
         self.queue = asyncio.Queue()
         self.tasks = [asyncio.create_task(self._worker()), asyncio.create_task(self._scheduler())]
-        self.listener = await asyncio.to_thread(self.store.listen_events, self._from_firebase_thread)
+        # สร้าง listener จาก daemon thread: thread ที่ firebase-admin สร้างต่อจะเป็น daemon ตามไปด้วย
+        self.listener = await in_daemon_thread(self.store.listen_events, self._from_firebase_thread)
         log.info("listening beds/%s/events (start_ms=%d, repeat %ds x%d)",
                  self.bed_id, self.start_ms, REPEAT_S, REPEAT_MAX)
 
     async def stop(self):
-        if self.listener:
-            await asyncio.to_thread(self.listener.close)
+        """ปิดให้เสร็จใน ~1-2 วินาที (ไม่ให้เหลือ task ค้างตอน event loop ถูกปิด)"""
+        self.closing = True
+        # 1) ยกเลิก task แล้ว "รอ" ให้จบจริง: ถ้าไม่รอ loop ปิดตอน task ยัง pending
+        #    -> log "Task was destroyed but it is pending"  (return_exceptions=True กลืน CancelledError)
         for t in self.tasks:
             t.cancel()
+        await asyncio.gather(*self.tasks, return_exceptions=True)
+        self.tasks = []
+        # 2) listener.close() ของ firebase-admin = ปิด HTTP stream แล้ว join thread ของมัน
+        #    แต่ thread นั้นค้างอยู่ใน recv() จนกว่า Firebase จะส่ง keep-alive รอบถัดไป (ทุก ~30 วินาที)
+        #    จึงรอแค่ LISTENER_CLOSE_S ถ้ายังไม่จบก็ปล่อยไป: thread เป็น daemon (ดู in_daemon_thread)
+        #    โปรแกรมออกได้เลยและ OS ปิด socket ให้เอง
+        if self.listener:
+            try:
+                await asyncio.wait_for(in_daemon_thread(self.listener.close), LISTENER_CLOSE_S)
+            except asyncio.TimeoutError:
+                log.info("Firebase listener ยังไม่ปิดภายใน %.1fs ปล่อยให้ OS ปิดตอนออกโปรแกรม", LISTENER_CLOSE_S)
+            self.listener = None
+        log.info("notifier stopped")
 
     # ---------- รับจาก Firebase ----------
     def _from_firebase_thread(self, event_type, path, data):
         """รันใน thread ของ firebase-admin: จดเวลา แล้วส่งเข้า event loop อย่างเดียว"""
+        if self.closing:
+            return                                    # กำลังปิด ไม่รับข้อมูลใหม่
         received = now_ms()
-        asyncio.run_coroutine_threadsafe(self.queue.put((event_type, path, data, received)), self.loop)
+        try:
+            asyncio.run_coroutine_threadsafe(self.queue.put((event_type, path, data, received)), self.loop)
+        except RuntimeError:
+            pass                                      # event loop ปิดไปแล้ว (ระหว่างปิดโปรแกรม)
 
     async def _worker(self):
         """ประมวลผลการเปลี่ยนแปลงทีละอันตามลำดับ (ack จะไม่แซงการส่งข้อความของ event เดียวกัน)"""
