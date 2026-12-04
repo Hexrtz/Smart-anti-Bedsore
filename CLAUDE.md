@@ -43,7 +43,7 @@ Node2 (ESP32-S3 N8R2)  INMP441 (TinyML) + MLX90614 ┘                          
                                                                                                   PRIK-KEE-NOO (VNH7040) → JGY-370 → พนักพิง, Limit switch x2
 ```
 
-- AI: Node2 จำแนกเสียง `choke|cough|speech|background` ส่ง `audio` → Gateway ยกพนักพิงเมื่อ `choke` conf ≥ 0.80 (closed loop, M4)
+- AI: Node2 จำแนกเสียง `choke|cough|speech|background` ส่ง `audio` → Gateway ยกพนักพิงเมื่อ `choke` conf ≥ 0.70 (closed loop, M4; ลดจาก 0.80 เมื่อ 4 ธ.ค. หลังทดสอบจริง)
 - `pressure_action: raise` (ตัดสินแล้ว 10 พ.ย.): แรงกดสะสมเกิน 120 นาที → แจ้งเตือน + ยกพนักพิง
 - แจ้งเตือนใช้ Telegram (เปลี่ยนจาก LINE ใน proposal เพราะ LINE Notify ปิด ต้องอธิบายในรายงาน)
 - ทำไมใช้ทั้ง ESP32-S3 และ Pi: Node ต้องอยู่ที่เตียง ใช้ไฟน้อย อ่าน ADC/I2S ได้ตรง และรัน TinyML ได้ (E7) ส่วน Pi เป็น Gateway ต่อ Cloud ทำ store-and-forward คุมมอเตอร์

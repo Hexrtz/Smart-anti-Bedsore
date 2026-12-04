@@ -30,7 +30,7 @@ pressure:
   pressure_action: raise   # notify | raise  (ทีมตัดสินในประชุมแรก)
 
 audio:
-  choke_conf: 0.80
+  choke_conf: 0.70
   choke_count: 3
   choke_window_s: 5
 
