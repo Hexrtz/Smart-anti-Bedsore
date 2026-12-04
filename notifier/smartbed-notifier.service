@@ -1,0 +1,21 @@
+# Telegram Notifier: เริ่มเองตอนบูต และเริ่มใหม่เองถ้าล้ม
+# ติดตั้ง:
+#   sudo cp notifier/smartbed-notifier.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now smartbed-notifier
+# ดู log:  journalctl -u smartbed-notifier -f
+[Unit]
+Description=Smart Bed Telegram Notifier
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=rpi
+WorkingDirectory=/home/rpi/Smart-anti-Bedsore
+ExecStart=/home/rpi/Smart-anti-Bedsore/.venv/bin/python notifier/notifier.py
+Restart=always
+RestartSec=5
+# ให้ log ขึ้น journalctl ทันที ไม่ค้างใน buffer
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
