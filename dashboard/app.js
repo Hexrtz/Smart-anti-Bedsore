@@ -10,6 +10,7 @@ import {
   BED_ID, EVENTS_LIMIT, initStatic, showView, showBootError, setLoginBusy, setUser,
   renderFsr, renderBackrest, renderVitals, renderNodes, renderEvents, setUpdated, tick, resetAll,
 } from "./render.js";
+import { startHistory, stopHistory } from "./history.js";
 
 const AUTH_ERROR_TH = {
   "auth/invalid-credential": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
@@ -51,6 +52,7 @@ function startDashboard() {
     (err) => console.error("อ่าน events ไม่ได้:", err.code || err)));
   tick();
   clock = setInterval(tick, 1000);
+  startHistory(db, base);   // history ใช้ get() ตอนกดเท่านั้น ไม่ฟังต่อเนื่อง
 }
 
 function stopDashboard() {
@@ -58,6 +60,7 @@ function stopDashboard() {
   unsubs = [];
   clearInterval(clock);
   clock = null;
+  stopHistory();
   resetAll();
 }
 
