@@ -183,6 +183,8 @@ button { font: inherit; cursor: pointer; }
 .node-title { display: flex; gap: 8px; align-items: baseline; }
 .node-state { font-size: .82rem; color: var(--muted); }
 .node-off .node-state { color: var(--bad); font-weight: 600; }
+.node-unknown .node-dot { background: #9aa6b4; box-shadow: 0 0 0 4px #eef1f4; }
+.node-unknown .node-state { color: var(--muted); font-weight: 600; }
 .node-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
 .node-faults { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .chip { font-size: .75rem; padding: 1px 8px; border-radius: 999px; }
