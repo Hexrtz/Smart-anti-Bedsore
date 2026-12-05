@@ -23,3 +23,6 @@ dashboard/firebase-config.js
 .firebase/
 # notifier (log ของเครื่อง ห้าม commit; notifier.db ถูกกันโดย *.db แล้ว)
 notifier/latency.csv
+
+# arduino-cli build output (Node2)
+node2/src/cough_detector/build/

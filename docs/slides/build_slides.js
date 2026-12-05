@@ -150,7 +150,7 @@ async function ecg(color, w = 2400, h = 160, opacity = 1) {
     txt(s, head, { x: x + 1.0, y: y + 0.25, w: w - 1.15, h: 0.6, fontSize: 16, bold: true, valign: "middle" });
     txt(s, lines.map((t, i) => ({ text: t, options: { breakLine: i < lines.length - 1 } })), { x: x + 0.25, y: y + 1.0, w: w - 0.4, h: h - 1.1, fontSize: 14, color: C.text2, paraSpaceAfter: 3 });
   };
-  await box(0.6, 1.55, 3.3, 2.15, "FaMicrochip", "Node1 · ESP32-S3", ["FSR402 × 6 จุด (ทุก 1 s)", "สายดึงฉุกเฉิน (interrupt)"]);
+  await box(0.6, 1.55, 3.3, 2.15, "FaMicrochip", "Node1 · ESP32-S3", ["FSR402 × 6 จุด (ทุก 1 s)", "สายดึงแบบดึงหลุด (interrupt)", "LED สถานะ ฟ้า / เหลือง / แดง"]);
   await box(0.6, 4.1, 3.3, 2.15, "FaMicrophone", "Node2 · ESP32-S3", ["ไมค์ INMP441 + TinyML", "MLX90614 วัดไข้"]);
   await box(4.85, 1.55, 3.45, 4.7, "FaRaspberryPi", "Gateway · Pi 4", [
     "รับ UDP, ส่ง ACK, กันซ้ำ", "Rules: choke / pressure / fever", "SQLite outbox (เน็ตหลุดไม่หาย)",
@@ -253,7 +253,7 @@ async function ecg(color, w = 2400, h = 160, opacity = 1) {
     ["เปิด Dashboard บนจอ + Telegram บนมือถือ", "0:20"],
     ["กด FSR จุดสะโพก → แผนที่แรงกดขยับ", "0:30"],
     ["ไอใส่ Node2 → เตียงยก + Telegram choke → กดรับทราบ", "0:60"],
-    ["ดึงสายฉุกเฉิน → Telegram ทันที", "0:30"],
+    ["ดึงสายฉุกเฉิน → LED แดง + Telegram ทันที", "0:30"],
     ["กดลดเตียงจาก Dashboard → กลับท่าราบ", "0:40"],
   ];
   demo.forEach(([t, tm], i) => {
@@ -265,8 +265,8 @@ async function ecg(color, w = 2400, h = 160, opacity = 1) {
   });
   // real Telegram screenshot
   s.addImage({ path: __dirname + "/telegram-crop.png", x: 9.95, y: 1.3, w: 2.51, h: 5.45, objectName: "telegram-screenshot", altText: "Telegram alerts with acknowledge" });
-  txt(s, "เตรียม: Hotspot ของทีม · Pi ไฟ 5.1V 3A · เตียงราบ · time_scale = 1 · วิดีโอสำรอง", { x: 0.6, y: 6.4, w: 8.6, h: 0.35, fontSize: 13, color: C.accent5 });
-  s.addNotes("3:00 คนหนึ่งพูด อีกคนทำ ชี้จอทุกครั้งที่มีอะไรเปลี่ยน ถ้าอะไรไม่ทำงานให้เปิดวิดีโอสำรองทันที อย่าแก้หน้างาน");
+  txt(s, "เตรียม: Hotspot ของทีม · เปิด Pi ก่อน 5 นาที · เตียงราบ · time_scale = 60 · วิดีโอสำรอง", { x: 0.6, y: 6.4, w: 8.6, h: 0.35, fontSize: 13, color: C.accent5 });
+  s.addNotes("3:00 คนหนึ่งพูด อีกคนทำ ชี้จอทุกครั้งที่มีอะไรเปลี่ยน ถ้าอะไรไม่ทำงานให้เปิดวิดีโอสำรองทันที อย่าแก้หน้างาน\nไอ: ไอ 3 ครั้ง ห่างกันครั้งละประมาณ 2 วินาที (เร็วกว่านี้ Node2 รวมเป็นไอครั้งเดียว) ห่างไมค์ ~30 ซม.\nบอกกรรมการว่า time_scale = 60 คือเร่งเวลา 60 เท่า 1 วินาทีจริง = 1 นาทีของแรงกดสะสม");
 
   // =============== 7. Results
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Presentation" });
@@ -290,13 +290,13 @@ async function ecg(color, w = 2400, h = 160, opacity = 1) {
     ["F1", "Wi-Fi หลุด ~1 นาที", "ผ่าน: ต่อกลับเอง ส่งข้อมูลค้างครบ"],
     ["F2", "ตัดอินเทอร์เน็ต 70 s", "ผ่าน: ยังยกเตียงได้ ข้อมูลไม่หาย"],
     ["F3", "ถอดเซนเซอร์วัดไข้", "ผ่าน: แจ้งเซนเซอร์เสีย ไม่ส่งค่ามั่ว"],
-    ["F4", "ไฟดับ (ดึงปลั๊ก Pi)", "ผ่าน*: กลับมาทำงานเองใน ~25 s"],
-    ["F5", "มอเตอร์ติดขัด", "ผ่าน: หยุดใน 5 s และแจ้งเตือน"],
+    ["F4", "ไฟดับ (ดึงปลั๊ก Pi)", "ผ่าน: กลับมาทำงานเองใน ~25 s"],
+    ["F5", "สาย limit switch หลุด", "ผ่าน: ไม่หมุน Telegram ใน 2.3 s"],
+    ["F6", "มอเตอร์ติดขัด", "ผ่าน: หยุดใน 5 s และแจ้งเตือน"],
   ];
-  s.addTable(rows, { x: 7.5, y: 1.55, w: 5.2, colW: [0.5, 1.85, 2.85], fontSize: 13, color: C.text1, fill: { color: C.background1 }, border: { type: "solid", pt: 0.75, color: "D5E3E4" }, rowH: 0.62, valign: "middle", margin: [0.04, 0.08, 0.04, 0.08], objectName: "failure-table" });
-  txt(s, "* ต้องใช้อะแดปเตอร์ 5.1V 3A ถ้าไฟไม่พอ Pi จะบูตวนไม่ขึ้น", { x: 7.5, y: 5.45, w: 5.2, h: 0.5, fontSize: 12, color: C.text2 });
+  s.addTable(rows, { x: 7.5, y: 1.55, w: 5.2, colW: [0.5, 1.85, 2.85], fontSize: 13, color: C.text1, fill: { color: C.background1 }, border: { type: "solid", pt: 0.75, color: "D5E3E4" }, rowH: 0.6, valign: "middle", margin: [0.04, 0.08, 0.04, 0.08], objectName: "failure-table" });
   txt(s, "ที่มา: notifier/latency.csv, journalctl, Firebase history (4 ธ.ค. 2026) · docs/evidence/2026-12-04_failure_tests.md", { x: 0.6, y: 6.75, w: 11.4, h: 0.35, fontSize: 11, color: C.accent5 });
-  s.addNotes("1:00 ตัวเลขจริงทั้งหมด choke เฉลี่ย 3.83 s ยังเกินเป้า 3 s ให้บอกตรงๆ ว่าเกิดตอน event หลายอันต่อคิว\nFailure test ครบ Wi-Fi หลุด, เน็ตหลุด, เซนเซอร์หลุด, ไฟดับ, มอเตอร์ติด\nอัปเดตตัวเลขหลังรัน metrics เย็น 5 ธ.ค. และ 24 ชม.");
+  s.addNotes("1:00 ตัวเลขจริงทั้งหมด choke เฉลี่ย 3.83 s ยังเกินเป้า 3 s ให้บอกตรงๆ ว่าเกิดตอน event หลายอันต่อคิว\nFailure test ครบ Wi-Fi หลุด, เน็ตหลุด, เซนเซอร์หลุด, ไฟดับ, สาย limit switch หลุด (5 ธ.ค. ถอดสายสวิตช์บนตอนเตียงราบ Gateway ไม่ยอมหมุนและแจ้งเตือน), มอเตอร์ติด\nอัปเดตตัวเลขหลังรัน metrics เย็น 5 ธ.ค. และ 24 ชม.");
 
   // =============== 8. Comparison + conclusion
   s = pres.addSlide({ masterName: "CONTENT_DARK", sectionTitle: "Presentation" });
@@ -334,14 +334,15 @@ async function ecg(color, w = 2400, h = 160, opacity = 1) {
   tbl(s, [
     ["อุปกรณ์", "ต่อที่", "ขา / bus", "หมายเหตุ"],
     ["FSR402 × 6", "Node1", "GPIO 4–9", "3V3–FSR–GPIO–10k–GND ลำดับไหล่ → สะโพก → ส้นเท้า"],
-    ["สายดึงฉุกเฉิน", "Node1", "GPIO 10", "INPUT_PULLUP ดึง = LOW, ISR"],
+    ["สายดึงฉุกเฉิน", "Node1", "GPIO 10", "จัมเปอร์ลง GND + INPUT_PULLUP ดึงหลุด = HIGH, ISR ขอบขึ้น"],
+    ["RGB LED บนบอร์ด", "Node1", "GPIO 48", "ฟ้า ปกติ · เหลือง ขาดการติดต่อ · แดง ฉุกเฉิน"],
     ["INMP441", "Node2", "SCK 12 / WS 13 / SD 14", "I2S, L/R → GND"],
     ["MLX90614", "Node2", "SDA 8 / SCL 9", "I2C addr 0x5A, ตรวจ PEC"],
     ["DHT22", "Gateway", "GPIO 4", "kernel driver dht11 overlay"],
     ["MQ-135", "Gateway", "ADS1115 A0", "divider 10k/20k ค่าจริง × 1.5"],
-    ["VNH7040 (มอเตอร์)", "Gateway", "PWM 18 / INA 23 / INB 24", "ไฟ 6V แยก GND ร่วม"],
+    ["VNH7040 (มอเตอร์)", "Gateway", "PWM 18 / INA 23 / INB 24", "ไฟ 6V แยก GND ร่วม · ยก 1.13 s / ลด 1.20 s (PWM 50%)"],
     ["Limit switch × 2", "Gateway", "GPIO 6 (ราบ) / 5 (45°)", "NC + pull-up, HIGH = กดหรือสายหลุด"],
-  ], { x: 0.6, y: 1.55, w: 12.1, colW: [2.4, 1.4, 3.0, 5.3], rowH: 0.55 });
+  ], { x: 0.6, y: 1.55, w: 12.1, colW: [2.4, 1.4, 3.0, 5.3], rowH: 0.5 });
 
   // 10 message contract
   s = backup("สำรอง: รูปแบบข้อความ Node → Gateway");
