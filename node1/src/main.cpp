@@ -9,10 +9,15 @@
  *     cordTask ตรวจ debounce แล้วใส่ emergency หน้าคิว ส่งซ้ำจนได้ ACK
  *   - ทุกข้อความรอ ACK 300 ms ส่งซ้ำสูงสุด 5 ครั้ง (เกณฑ์ E4) มีคิวในเครื่องกันข้อมูลหายตอน Wi-Fi หลุด
  *   - heartbeat (hb) ทุก 10 วินาที บอก RSSI และสถิติการส่ง
+ *   - ไฟ RGB บนบอร์ดบอกสถานะ: ฟ้า = ปกติ, เหลือง = ขาดการติดต่อ Gateway,
+ *     แดงกะพริบ = ดึงสายฉุกเฉินแล้วยังรอ Gateway ตอบรับ, แดงค้าง = Gateway รับแล้วแต่สายยังไม่ถูกเสียบคืน
  *
  * รูปแบบข้อความตาม ไฟล์ใน shared/schema/  ค่าคงที่ทั้งหมดมาจาก shared/config.h
  * วงจร FSR: 3.3V -- FSR -- (ขา ADC) -- R 10k -- GND   ยิ่งกดแรง ค่า raw ยิ่งสูง
- * สายดึง: ขา GPIO10 -- สวิตช์ -- GND  (INPUT_PULLUP, ดึง = LOW)
+ * สายดึง (INPUT_PULLUP) เลือกแบบด้วย CORD_BREAKAWAY ข้างล่าง:
+ *   1 = แบบดึงหลุด: ปกติ GPIO10 ต่อ GND ผ่านจัมเปอร์ที่ผูกเชือกไว้ ดึงจัมเปอร์หลุด = HIGH = ฉุกเฉิน
+ *       (เหมือนกุญแจหยุดฉุกเฉินของลู่วิ่ง สายขาดหรือหลุดก็แจ้งเตือนด้วย) เสียบจัมเปอร์กลับเพื่อรีเซ็ต
+ *   0 = แบบสวิตช์: GPIO10 -- สวิตช์ NO -- GND ดึงแล้วสวิตช์ต่อลง GND = LOW = ฉุกเฉิน
  */
 #include <Arduino.h>
 #include <ESPmDNS.h>
@@ -25,7 +30,7 @@
 #include "secrets.h"
 
 #define NODE_ID "node1"
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.1.0"
 
 static const int FSR_PINS[CFG_PINS_NODE1_FSR_COUNT] = CFG_PINS_NODE1_FSR;
 static const int N_FSR = CFG_PINS_NODE1_FSR_COUNT;
@@ -47,6 +52,7 @@ static WiFiUDP udp;
 static IPAddress gateway;
 static bool gateway_ok = false;
 static bool udp_ready = false;   // เปิด socket แล้วหรือยัง (udp.begin หลังต่อ Wi-Fi ได้)
+static volatile uint32_t last_ack_ms = 0;   // ได้ ACK ล่าสุดเมื่อไร (ใช้บอกสถานะด้วยไฟ LED)
 
 // คิวถูกใช้จาก loop() และ cordTask พร้อมกัน ต้องล็อกทุกครั้งที่แตะคิว
 static SemaphoreHandle_t queue_lock;
@@ -56,6 +62,17 @@ struct Lock {
 };
 
 // ---------------- สายดึงฉุกเฉิน ----------------
+#ifndef CORD_BREAKAWAY
+#define CORD_BREAKAWAY 1            // 1 = ดึงจัมเปอร์หลุด (ใช้อยู่ตอนนี้), 0 = ไมโครสวิตช์แบบ NO
+#endif
+#if CORD_BREAKAWAY
+#define CORD_ACTIVE HIGH            // จัมเปอร์หลุด ขาถูก pull-up เป็น HIGH
+#define CORD_EDGE RISING
+#else
+#define CORD_ACTIVE LOW             // สวิตช์ต่อลง GND
+#define CORD_EDGE FALLING
+#endif
+
 static TaskHandle_t cord_task = nullptr;
 
 void IRAM_ATTR onPullCord() {                      // ใน ISR ทำแค่ปลุก task แล้วออกทันที
@@ -133,6 +150,7 @@ static void readAcks() {
     const char *p = strstr(buf, "\"seq\":");
     if (!p) continue;
     uint32_t seq = strtoul(p + 6, nullptr, 10);
+    last_ack_ms = millis();
     Lock lock;
     for (size_t i = 0; i < queue_.size(); i++) {
       if (queue_[i].seq == seq) {
@@ -230,11 +248,46 @@ static void cordTask(void *) {
   for (;;) {
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
     vTaskDelay(pdMS_TO_TICKS(20));                                  // debounce
-    if (digitalRead(CFG_PINS_NODE1_PULL_CORD) != LOW) continue;     // สัญญาณรบกวน ไม่ได้ดึงจริง
+    if (digitalRead(CFG_PINS_NODE1_PULL_CORD) != CORD_ACTIVE) continue;  // สัญญาณรบกวน ไม่ได้ดึงจริง
     if (last_ms && millis() - last_ms < 3000) continue;             // ดึงซ้ำภายใน 3 วินาทีนับเป็นครั้งเดียว
     last_ms = millis();
     Serial.println("!!! PULL CORD");
     enqueue("emergency", "{\"source\":\"pull_cord\"}", true);
+  }
+}
+
+// ===================================================================
+// ไฟ RGB บนบอร์ด (WS2812 ของ ESP32-S3-DevKitC-1, ขาตาม RGB_BUILTIN)
+// ===================================================================
+#define LED_LEVEL 40              // ความสว่าง 0-255 (ไม่ต้องจ้ามาก)
+#define LINK_TIMEOUT_MS 10000     // ไม่ได้ ACK เกินนี้ถือว่าขาดการติดต่อ Gateway
+
+static void updateLed() {
+  static uint32_t last_color = 0xFFFFFFFF;
+  uint32_t now = millis();
+  bool emergency_pending = false;
+  {
+    Lock lock;
+    for (const Msg &m : queue_) if (m.unlimited) { emergency_pending = true; break; }
+  }
+  bool cord_out = digitalRead(CFG_PINS_NODE1_PULL_CORD) == CORD_ACTIVE;
+  bool link_ok = WiFi.status() == WL_CONNECTED && gateway_ok && last_ack_ms &&
+                 now - last_ack_ms < LINK_TIMEOUT_MS;
+
+  uint8_t r = 0, g = 0, b = 0;
+  if (emergency_pending) {                         // แดงกะพริบ: กำลังส่งเหตุฉุกเฉิน
+    if ((now / 200) % 2) r = LED_LEVEL;
+  } else if (cord_out) {                           // แดงค้าง: Gateway รับแล้ว รอเสียบสายคืน
+    r = LED_LEVEL;
+  } else if (!link_ok) {                           // เหลือง: Wi-Fi หลุด หรือ Gateway ไม่ตอบ
+    r = LED_LEVEL; g = LED_LEVEL / 2;
+  } else {                                         // ฟ้า: ปกติ
+    b = LED_LEVEL;
+  }
+  uint32_t color = (r << 16) | (g << 8) | b;
+  if (color != last_color) {                       // เขียนเฉพาะตอนสีเปลี่ยน
+    neopixelWrite(RGB_BUILTIN, r, g, b);
+    last_color = color;
   }
 }
 
@@ -249,7 +302,7 @@ void setup() {
   queue_lock = xSemaphoreCreateMutex();
   xTaskCreate(cordTask, "cord", 4096, nullptr, 3, &cord_task);   // priority สูงกว่า loop (1)
   pinMode(CFG_PINS_NODE1_PULL_CORD, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(CFG_PINS_NODE1_PULL_CORD), onPullCord, FALLING);
+  attachInterrupt(digitalPinToInterrupt(CFG_PINS_NODE1_PULL_CORD), onPullCord, CORD_EDGE);
 
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);                     // ปิดประหยัดพลังงาน ACK จะเร็วขึ้น
@@ -264,6 +317,7 @@ void loop() {
   keepWifi();
   readAcks();
   serviceQueue();
+  updateLed();
 
   if ((int32_t)(now - next_fsr) >= 0) {
     next_fsr = now + CFG_RATES_FSR_EVERY_S * 1000;

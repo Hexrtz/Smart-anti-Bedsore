@@ -25,6 +25,7 @@ from rules import Rules
 from settings import CONFIG, RATES
 
 KNOWN_NODES = [k for k in CONFIG["pins"] if k.startswith("node")]   # node1, node2 จาก config.yaml
+LISTENER_CHECK_S = 5   # เช็กทุกกี่วินาทีว่าตัวรับคำสั่งจาก Dashboard ยังทำงาน
 
 
 async def run(args):
@@ -65,8 +66,30 @@ async def run(args):
         cloud.update(f"live/nodes/{node}", {"online": False})
 
     # คำสั่งจาก Dashboard มาจาก thread ของ firebase-admin ต้องส่งเข้า event loop
-    listener = cloud.listen_commands(
-        lambda cmd: asyncio.run_coroutine_threadsafe(rules.on_command(cmd), loop))
+    def open_listener():
+        return cloud.listen_commands(
+            lambda cmd: asyncio.run_coroutine_threadsafe(rules.on_command(cmd), loop))
+    listener = open_listener()
+
+    async def watch_listener():
+        """เปิดตัวรับคำสั่งใหม่ถ้ามันตาย
+
+        firebase-admin ต่อ stream ใหม่เองตอนเน็ตสะดุด แต่ถ้าต่อไม่สำเร็จ (DNS ล้มตอน Hotspot หลุด)
+        thread ของมันจะ crash แล้วหยุดเงียบ ๆ ปุ่มบน Dashboard จะไม่มีผลอีกเลยจน restart
+        (เจอ 5 ธ.ค. 18:10 แบบเดียวกับที่ notifier เจอใน F1)
+        """
+        nonlocal listener
+        while True:
+            await asyncio.sleep(LISTENER_CHECK_S)
+            thread = getattr(listener, "_thread", None)   # ListenerRegistration._thread ของ firebase-admin
+            if listener is None or thread is None or thread.is_alive():
+                continue
+            logging.warning("command listener stopped (network lost), reopening")
+            try:
+                listener = await asyncio.to_thread(open_listener)
+                logging.info("command listener back")
+            except Exception as e:  # noqa: BLE001  เน็ตยังไม่กลับ: ลองใหม่รอบหน้า
+                logging.warning("cannot reopen command listener: %s (retry in %d s)", e, LISTENER_CHECK_S)
 
     async def home():
         await rules.backrest("down", "startup")
@@ -80,7 +103,7 @@ async def run(args):
 
     transport, proto = await receiver.start(on_message, on_offline, on_online)
     try:
-        await asyncio.gather(cloud.outbox.worker(), proto.watch_offline(), env_loop())
+        await asyncio.gather(cloud.outbox.worker(), proto.watch_offline(), env_loop(), watch_listener())
     finally:
         motor.stop()
         transport.close()

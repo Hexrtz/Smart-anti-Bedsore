@@ -87,6 +87,11 @@ class Motor:
     # ---------- การเคลื่อนที่ (blocking เรียกผ่าน asyncio.to_thread) ----------
     def _move(self, d: int) -> str:
         target, name = (self._hit_upper, "up") if d > 0 else (self._hit_lower, "flat")
+        # เช็กก่อนหมุน: สวิตช์ NC สายหลุด = อ่านว่าถูกกด ถ้าไม่เช็กตรงนี้ สายสวิตช์บนหลุดตอนเตียงราบ
+        # แล้วสั่งยก จะเข้าใจผิดว่ายกอยู่แล้ว ได้สถานะ up โดยเตียงไม่ขยับและไม่แจ้ง fault
+        if self._hit_lower() and self._hit_upper():
+            log.error("both limit switches active before moving (wire off?)")
+            return "fault"
         if target():
             return name
         self.stop(); time.sleep(M["reverse_pause_s"])

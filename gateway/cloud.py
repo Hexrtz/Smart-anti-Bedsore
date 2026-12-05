@@ -25,6 +25,7 @@ from settings import BED_ID, FIREBASE_DB_URL, FIREBASE_SA_PATH, FSR_ORDER, RATES
 from store_forward import Outbox
 
 log = logging.getLogger("cloud")
+COMMAND_MAX_AGE_S = 30   # คำสั่งจาก Dashboard เก่ากว่านี้ไม่ทำ (Dashboard ขึ้น "Gateway ไม่ตอบ" ที่ 10 s)
 
 
 class Cloud:
@@ -102,8 +103,15 @@ class Cloud:
 
         def on_change(event):
             cmd = self.db.reference(f"{self.base}/commands/backrest").get()
-            if isinstance(cmd, dict) and cmd.get("status") == "pending":
-                callback(cmd)
+            if not (isinstance(cmd, dict) and cmd.get("status") == "pending"):
+                return
+            # คำสั่งที่ค้างตอนเน็ตหลุด: Dashboard เลิกรอไปแล้ว (10 s) ห้ามให้เตียงขยับเองทีหลัง
+            age_s = (time.time() * 1000 - cmd.get("ts", 0)) / 1000
+            if age_s > COMMAND_MAX_AGE_S:
+                log.warning("ignore stale command %s (%.0f s old)", cmd.get("action"), age_s)
+                self.command_done("rejected", "stale")
+                return
+            callback(cmd)
         return self.db.reference(f"{self.base}/commands/backrest").listen(on_change)
 
     def command_done(self, status: str, reason: str = ""):
