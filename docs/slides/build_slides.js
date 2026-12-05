@@ -272,10 +272,10 @@ async function ecg(color, w = 2400, h = 160, opacity = 1) {
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Presentation" });
   s.addText("ผลวัดจริงและ failure test", { placeholder: "title" });
   const stats = [
-    ["3.83 s", "ตรวจพบสำลัก → Telegram", "เฉลี่ยจาก 10 ครั้ง เร็วสุด 1.25 s ช้าสุด 7.76 s (เป้าหมาย ≤ 3 s)", C.accent2],
+    ["3.12 s", "ตรวจพบสำลัก → Telegram", "เฉลี่ย 10 ครั้ง เร็วสุด 2.29 s ช้าสุด 6.81 s (ครั้งแรกหลังว่างนาน) เป้าหมาย ≤ 3 s", C.accent3],
+    ["1.90 s", "ดึงสายฉุกเฉิน → Telegram", "เฉลี่ย 8 ครั้ง เร็วสุด 1.27 s ช้าสุด 3.63 s เป้าหมาย ≤ 2 s", C.accent1],
+    ["100%", "ข้อมูลจาก Node ไม่หาย", "Wi-Fi จริง 18 นาที 1,697 ข้อความ ได้ ACK ครบทุกข้อความ (node1 + node2)", C.accent1],
     ["100%", "เน็ตหลุด ข้อมูลไม่หาย", "ตัดอินเทอร์เน็ต 70 วินาที ข้อมูลพักไว้ใน Pi แล้วส่งครบ 77/77 แถวเมื่อเน็ตกลับ", C.accent1],
-    ["~25 s", "ไฟดับแล้วกลับมาทำงานเอง", "เสียบปลั๊ก Pi ใหม่ ระบบเปิดเองและส่งข้อมูลต่อ ของที่ค้างก่อนไฟดับไม่หาย", C.accent1],
-    ["31–32 s", "รู้ตัวเมื่ออุปกรณ์หลุด", "Node หลุด Wi-Fi แล้วแจ้ง \"Node ขาดการติดต่อ\" (ตั้งไว้ 30 วินาที, ทดสอบ 2 ครั้ง)", C.accent1],
   ];
   stats.forEach(([v, l, d, col], i) => {
     const x = 0.6 + (i % 2) * 3.35, y = 1.55 + Math.floor(i / 2) * 2.55;
@@ -295,8 +295,8 @@ async function ecg(color, w = 2400, h = 160, opacity = 1) {
     ["F6", "มอเตอร์ติดขัด", "ผ่าน: หยุดใน 5 s และแจ้งเตือน"],
   ];
   s.addTable(rows, { x: 7.5, y: 1.55, w: 5.2, colW: [0.5, 1.85, 2.85], fontSize: 13, color: C.text1, fill: { color: C.background1 }, border: { type: "solid", pt: 0.75, color: "D5E3E4" }, rowH: 0.6, valign: "middle", margin: [0.04, 0.08, 0.04, 0.08], objectName: "failure-table" });
-  txt(s, "ที่มา: notifier/latency.csv, journalctl, Firebase history (4 ธ.ค. 2026) · docs/evidence/2026-12-04_failure_tests.md", { x: 0.6, y: 6.75, w: 11.4, h: 0.35, fontSize: 11, color: C.accent5 });
-  s.addNotes("1:00 ตัวเลขจริงทั้งหมด choke เฉลี่ย 3.83 s ยังเกินเป้า 3 s ให้บอกตรงๆ ว่าเกิดตอน event หลายอันต่อคิว\nFailure test ครบ Wi-Fi หลุด, เน็ตหลุด, เซนเซอร์หลุด, ไฟดับ, สาย limit switch หลุด (5 ธ.ค. ถอดสายสวิตช์บนตอนเตียงราบ Gateway ไม่ยอมหมุนและแจ้งเตือน), มอเตอร์ติด\nอัปเดตตัวเลขหลังรัน metrics เย็น 5 ธ.ค. และ 24 ชม.");
+  txt(s, "ที่มา: notifier/latency.csv, tools/metrics.py, journalctl, Firebase history (4–5 ธ.ค. 2026) · docs/evidence/ · docs/sirapop-final-tasks.md", { x: 0.6, y: 6.75, w: 11.4, h: 0.35, fontSize: 11, color: C.accent5 });
+  s.addNotes("1:00 ตัวเลขจริงทั้งหมดจาก 5 ธ.ค. choke เฉลี่ย 3.12 s เกินเป้า 3 s เล็กน้อย เพราะครั้งแรกหลังระบบว่างนานใช้ 6.81 s (ต้องเชื่อม Telegram ใหม่) ไม่นับครั้งนั้นเฉลี่ย 2.70 s ส่วนใหญ่เป็นเวลาของ Telegram เอง\nดึงสาย 1.90 s ผ่านเป้า 2 s, delivery บน Wi-Fi จริง 100% ใน 18 นาที\nFailure test ครบ Wi-Fi หลุด, เน็ตหลุด, เซนเซอร์หลุด, ไฟดับ, สาย limit switch หลุด (5 ธ.ค. ถอดสายสวิตช์บนตอนเตียงราบ Gateway ไม่ยอมหมุนและแจ้งเตือน), มอเตอร์ติด\nถ้าได้ผล 24 ชม. แล้วให้เพิ่ม uptime");
 
   // =============== 8. Comparison + conclusion
   s = pres.addSlide({ masterName: "CONTENT_DARK", sectionTitle: "Presentation" });
@@ -316,7 +316,7 @@ async function ecg(color, w = 2400, h = 160, opacity = 1) {
   ], { x: 0.6, y: 1.55, w: 7.6, colW: [2.8, 1.2, 1.2, 1.2, 1.2], fontSize: 14, rowH: 0.6, valign: "middle", border: { type: "solid", pt: 1.5, color: HEX.dk1 }, margin: [0.04, 0.1, 0.04, 0.1], objectName: "comparison-table" });
   txt(s, "เทียบตามประเภทผลิตภัณฑ์ทั่วไป รายละเอียดรุ่นและราคาอยู่ในรายงาน", { x: 0.6, y: 5.3, w: 7.6, h: 0.35, fontSize: 12, color: C.accent5 });
   txt(s, "ข้อจำกัดและงานต่อ", { x: 0.6, y: 5.8, w: 7.6, h: 0.4, fontSize: 16, bold: true, color: C.accent1 });
-  txt(s, "ต้นแบบสเกล 1:6 · ยังไม่ได้ทดสอบกับผู้ป่วยจริง · choke เฉลี่ย 3.83 s ยังเกินเป้า", { x: 0.6, y: 6.2, w: 7.6, h: 0.6, fontSize: 14, color: C.background1 });
+  txt(s, "ต้นแบบสเกล 1:6 · ยังไม่ได้ทดสอบกับผู้ป่วยจริง · ตรวจสำลักไวต่อจังหวะไอ", { x: 0.6, y: 6.2, w: 7.6, h: 0.6, fontSize: 14, color: C.background1 });
   const qr = await QRCode.toDataURL(GIT, { margin: 1, width: 600, color: { dark: "#0F2A3A", light: "#FFFFFF" } });
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 9.2, y: 1.55, w: 3.5, h: 4.3, rectRadius: 0.12, fill: { color: C.background1 }, line: { type: "none" }, objectName: "qr-card" });
   s.addImage({ data: qr.replace("data:", ""), x: 9.65, y: 1.85, w: 2.6, h: 2.6, objectName: "git-qr", altText: "QR code to " + GIT });
