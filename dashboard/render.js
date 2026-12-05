@@ -13,6 +13,10 @@ export const FEVER_C = 37.5;                   // temperature.fever_c       ต�
 // ค่าของ Dashboard เอง (ไม่อยู่ใน config.yaml)
 export const STALE_S = 10;                     // live/updated เก่ากว่านี้ = Gateway ขาดการเชื่อมต่อ
 export const EVENTS_LIMIT = 50;                // จำนวน events ล่าสุดที่ดึงมาแสดง
+// คุณภาพอากาศ: aq = แรงดัน MQ-135 / ค่าตอนอากาศสะอาด (Gateway คำนวณ) ไม่ใช่ ppm, 1.0 = เท่าตอนตั้งค่า ยิ่งสูงยิ่งแย่
+// เกณฑ์แสดงผลบน Dashboard เท่านั้น (Gateway ไม่สร้าง event จาก aq)
+export const AQ_NOTICE = 1.2;                  // ตั้งแต่ค่านี้ = เริ่มมีกลิ่น/ควัน
+export const AQ_BAD = 1.5;                     // ตั้งแต่ค่านี้ = อากาศแย่ ขึ้นสีเตือน
 
 // ============================================================================
 // ข้อความภาษาไทย
@@ -216,8 +220,12 @@ export function renderVitals(v) {
   setVital("v-body", v.body_c, " °C", 1, fever ? `มีไข้ (เกณฑ์ ${FEVER_C} °C)` : "ปกติ", fever);
   setVital("v-room", v.room_c, " °C", 1);
   setVital("v-hum", v.humidity, " %", 0);
-  // TODO(contract): หน่วยของ aq ยังไม่ตกลง แสดงตัวเลขตามที่ Gateway ส่งมาไปก่อน
-  setVital("v-aq", v.aq, "", Number.isInteger(v.aq) ? 0 : 2, "ยังไม่กำหนดหน่วย");
+  setVital("v-aq", v.aq, " เท่า", 2, aqText(v.aq), isNum(v.aq) && v.aq >= AQ_BAD);
+}
+function aqText(aq) {
+  if (!isNum(aq) || aq < AQ_NOTICE) return "ปกติ";
+  if (aq < AQ_BAD) return "เริ่มมีกลิ่นหรือควัน ควรระบายอากาศ";
+  return "อากาศแย่ ควรตรวจสอบห้อง";
 }
 
 // ============================================================================
