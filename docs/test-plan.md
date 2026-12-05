@@ -26,5 +26,5 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | choke → Telegram (s) | | | | | | ≤ 3 |
 | pull cord → Telegram (s) | | | | | | ≤ 2 |
-| delivery ที่ loss 30% (%) | รัน tools/gw_sim.py --drop 0.3 --ack-drop 0.1 คู่กับ tools/node_sim.py --host 127.0.0.1 --loss 0.3 รอบละ 5 นาที | 5 รอบ | | | | ≥ 99 |
+| delivery ที่ loss 30% (%) | รัน tools/gw_sim.py --drop 0.3 --ack-drop 0.1 คู่กับ tools/node_sim.py --host 127.0.0.1 --loss 0.3 รอบละ 5 นาที | 5 รอบ | 97.82 | 97.25 | 98.35 | ≥ 99 |
 | uptime 24 ชม. (%) | | | | | | ≥ 99 |
