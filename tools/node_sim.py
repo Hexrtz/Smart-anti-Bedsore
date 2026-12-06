@@ -23,6 +23,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((ROOT / "shared" / "config.yaml").read_text(encoding="utf-8"))
+MLX_OFFSET_C = CFG["temperature"]["mlx_offset_c"]
 NET, RATES, PRESS = CFG["network"], CFG["rates"], CFG["pressure"]
 
 # ค่าแรงกดพื้นฐานตอนนอนหงาย [ไหล่ซ้าย, ไหล่ขวา, สะโพกซ้าย, สะโพกขวา, ส้นซ้าย, ส้นขวา]
@@ -81,7 +82,7 @@ def main():
     ap.add_argument("--loss", type=float, default=0.0, help="โอกาส packet หาย 0.0–1.0")
     ap.add_argument("--pull-cord", type=float, default=None, help="ส่ง emergency หลังเริ่มกี่วินาที")
     ap.add_argument("--choke", type=float, default=None, help="ส่ง audio choke หลังเริ่มกี่วินาที (ใช้กับ node2)")
-    ap.add_argument("--fever", action="store_true", help="ส่ง temp 38.2 แทน 36.6")
+    ap.add_argument("--fever", action="store_true", help="ร่างกาย 38.2 แทน 36.6 °C (ส่งเป็นค่าดิบ MLX = ค่านี้ − mlx_offset_c)")
     ap.add_argument("--dwell-start", type=float, default=0, help="ค่า dwell_s เริ่มต้น (วินาที)")
     args = ap.parse_args()
 
@@ -108,7 +109,9 @@ def main():
                               "sent": n.sent, "acked": n.acked, "dropped": n.dropped})
             if args.node != "node1" and el >= next_temp:
                 next_temp = el + RATES["temp_every_s"]
-                n.send("temp", {"body_c": 38.2 if args.fever else round(random.gauss(36.6, 0.1), 1)})
+                # ส่งค่าแบบ MLX จริง (ยังไม่ชดเชย) Gateway จะบวก mlx_offset_c เอง
+                body = 38.2 if args.fever else random.gauss(36.6, 0.1)
+                n.send("temp", {"body_c": round(body - MLX_OFFSET_C, 1)})
             if not choke_done and el >= args.choke:
                 choke_done = True
                 print("😮‍💨 choke")

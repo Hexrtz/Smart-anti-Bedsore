@@ -37,7 +37,7 @@ audio:
 temperature:
   fever_c: 37.5
   fever_hold_s: 60
-  mlx_offset_c: 0.0
+  mlx_offset_c: 2.0   # Gateway บวกให้ body_c (MLX ที่หน้าผากต่ำกว่าปรอทเฉลี่ย 2.04 °C, 6 ธ.ค.) MLX_OFFSET_C ในเฟิร์มแวร์ Node2 ต้องเป็น 0
 
 sensors:
   sensor_fail_count: 3

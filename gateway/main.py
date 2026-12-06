@@ -26,6 +26,21 @@ from settings import CONFIG, RATES
 
 KNOWN_NODES = [k for k in CONFIG["pins"] if k.startswith("node")]   # node1, node2 จาก config.yaml
 LISTENER_CHECK_S = 5   # เช็กทุกกี่วินาทีว่าตัวรับคำสั่งจาก Dashboard ยังทำงาน
+MLX_OFFSET_C = CONFIG["temperature"]["mlx_offset_c"]
+
+
+def calibrate_body(data: dict):
+    """บวกค่าชดเชย MLX90614 ให้ body_c ก่อนส่งต่อ (Dashboard, history, เกณฑ์ไข้ใช้ค่าเดียวกัน)
+
+    MLX90614 วัดผิวหน้าผาก ซึ่งต่ำกว่าปรอทวัดไข้เฉลี่ย 2.04 °C (วัดเทียบ MT1981 10 ครั้ง 6 ธ.ค.)
+    เก็บค่าดิบไว้ใน body_raw_c ด้วย history จึงยังมีข้อมูลดิบจากเซนเซอร์ (M5)
+    body_c เป็น null (เซนเซอร์เสีย) ปล่อยไว้เป็น null
+    """
+    raw = data.get("body_c")
+    if raw is None or not MLX_OFFSET_C:
+        return
+    data["body_raw_c"] = raw
+    data["body_c"] = round(raw + MLX_OFFSET_C, 1)
 
 
 async def run(args):
@@ -37,6 +52,8 @@ async def run(args):
 
     async def on_message(msg: dict, recv_ms: int):
         logging.debug("%s seq=%-5d %s", msg["node"], msg["seq"], msg["type"])
+        if msg["type"] == "temp":
+            calibrate_body(msg["data"])
         if msg["type"] == "fsr":
             cloud.on_fsr(msg, recv_ms)          # fsr มีการลดความถี่ history ในตัว
         else:
