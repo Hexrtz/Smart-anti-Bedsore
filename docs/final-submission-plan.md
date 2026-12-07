@@ -65,7 +65,7 @@ https://docs.google.com/document/d/1eBUKyIknXkPH_oJqtiS-Vm4aKlzjjkmrdMn4oYDUgSw/
 
 3.4 Gateway (0.75 หน้า)
 - DHT22 + MQ-135 (ADS1115), มอเตอร์ JGY-370 + VNH7040 + limit switch × 2 + timeout 5 s (M7 safety)
-- rules: choke ≥ 0.70 → ยกพนักพิง (M4 closed loop), pressure > 120 นาที → แจ้ง + ยก, fever, node_offline, sensor/motor fault
+- rules: choke ≥ 0.40 → ยกพนักพิง (M4 closed loop), pressure > 120 นาที → แจ้ง + ยก, fever, node_offline, sensor/motor fault
 - SQLite outbox store-and-forward (E4), systemd auto-restart, การตัดสินใจอยู่ที่ Gateway ไม่ต้องพึ่ง Cloud
 
 3.5 Cloud, Dashboard, Notification (0.5 หน้า)
@@ -134,7 +134,7 @@ A. ตารางขาไฟเต็ม (wiring)  B. Schema JSON เต็ม
 | 1 | Title | 0:10 | ชื่อโปรเจค, ทีม 4 คน + บทบาท, CEDT |
 | 2 | Problem | 0:30 | แผลกดทับ + สำลัก + เรียกคนไม่ได้, ตัวเลข 1–2 ตัว, ผู้ใช้ |
 | 3 | Architecture | 0:40 | diagram เดียวกับรายงาน + รูปเตียงจริง |
-| 4 | Nodes + AI closed loop | 0:40 | Node1/Node2 + เสียง → TinyML → choke ≥ 0.70 → ยกพนักพิง |
+| 4 | Nodes + AI closed loop | 0:40 | Node1/Node2 + เสียง → TinyML → choke ≥ 0.40 → ยกพนักพิง |
 | 5 | Embedded depth | 0:30 | E2, E4, E5, E7, E8 ไอคอนละ 1 บรรทัด |
 | 6 | **Live demo** | 3:00 | (ดูแผน demo ข้างล่าง) |
 | 7 | Results + failure tests | 1:00 | ตาราง metric (mean/min/max) + F1–F5 |

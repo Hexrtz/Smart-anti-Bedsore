@@ -5,7 +5,7 @@
 //
 // Serial 115200, one line per event (nothing is printed for speech / background windows):
 //   [  12.5 s] COUGH #3  p=0.97
-//   [  13.0 s] CHOKE  3 coughs in 5 s
+//   [  13.0 s] CHOKE  3 coughs in 8 s
 //   [  20.0 s] alive  no cough for 5 s  (last window: background 0.91, 312 ms/window, skipped 0)
 //   [  25.0 s] TEMP   body 36.4 C  ambient 29.1 C
 //   [  30.0 s] TEMP   read failed: NACK (not connected?)  (3 in a row -> FAULT mlx90614)
@@ -55,9 +55,9 @@
 #define HOP_SAMPLES (COUGH_SAMPLE_RATE / 2)   // run the model every 0.5 s
 #define RING_SAMPLES (COUGH_SAMPLE_RATE * 2)  // keep 2 s of audio
 
-#define COUGH_THRESHOLD 0.5f         // p_cough for a window to count as cough
+#define COUGH_THRESHOLD 0.4f         // p_cough for a window to count as cough (0.5 -> 0.4, 7 Dec)
 #define CHOKE_COUGHS 3               // coughs ...
-#define CHOKE_WINDOW_MS 5000         // ... within this time = choke
+#define CHOKE_WINDOW_MS 8000         // ... within this time = choke (5 s -> 8 s, 7 Dec)
 #define ALIVE_MS 5000                // print "alive" after this long without a cough
 #define PRINT_EVERY_WINDOW 0         // 1 = print every window (for tuning the threshold)
 #define AUDIO_EVERY_MS 5000          // CFG_RATES_AUDIO_EVERY_S * 1000: periodic audio message

@@ -60,7 +60,7 @@ Petch มอบให้ Natthasit **เขียนรายงานทั้�
 | 3.1 Overview | 0.5 | แผนภาพ architecture เต็มความกว้าง (เอาจากสไลด์หน้า 3), ทำไมใช้ ESP32-S3 + Pi (ดู CLAUDE.md "ระบบโดยสรุป"), รองรับหลาย node (envelope มี `node`) | - |
 | 3.2 Sensor Nodes | 0.75 | Node1: FSR402 × 6, เฉลี่ย 4 ครั้งทุก 1 s, dwell สะสม, สายดึงแบบดึงหลุด → ISR → task (E2), LED สถานะ ฟ้า/เหลือง/แดง; Node2: INMP441 → TinyML (E7: ข้อมูลฝึก ขนาดโมเดล เวลา inference **ของแกเอง**), MLX90614 driver SMBus + PEC CRC-8 (E8), FreeRTOS tasks (E1 สำรอง) | **แกเขียนเองได้เลย** (เป็นงานแก) |
 | 3.3 Message + Reliable comm | 0.5 | envelope JSON ≤ 512 B, ตาราง type, ACK 300 ms, retry 5 (emergency ไม่จำกัด), คิว 20, กันซ้ำ seq 50, offline 30 s (E4), ทำไม UDP+ACK ไม่ใช้ MQTT | Petch |
-| 3.4 Gateway | 0.75 | DHT22 + MQ-135 (ADS1115), มอเตอร์ JGY-370 + VNH7040, limit switch × 2 + timeout 5 s (M7), rules (choke ≥ 0.70 → ยก, pressure > 120 นาที → แจ้ง + ยก, fever, node_offline, fault), SQLite outbox, systemd, ตัดสินใจเองไม่ต้องพึ่ง Cloud | Petch |
+| 3.4 Gateway | 0.75 | DHT22 + MQ-135 (ADS1115), มอเตอร์ JGY-370 + VNH7040, limit switch × 2 + timeout 5 s (M7), rules (choke ≥ 0.40 → ยก, pressure > 120 นาที → แจ้ง + ยก, fever, node_offline, fault), SQLite outbox, systemd, ตัดสินใจเองไม่ต้องพึ่ง Cloud | Petch |
 | 3.5 Cloud / Dashboard / Telegram | 0.5 | Firebase `live/ history/ events/ commands/`, service account + HTTPS + rules (E5), รูป Dashboard 1 รูป (M5), Telegram ปุ่มรับทราบ (M6), เปลี่ยนจาก LINE เพราะ LINE Notify ปิดบริการ | Nantapong |
 
 ปิดหัวข้อด้วยตาราง Embedded Depth: E2, E4, E5, E7, E8 (+E1 สำรอง) ข้อละ 1 บรรทัด ทำอะไร + ไฟล์ไหน (เหมือนสไลด์หน้า 6)
@@ -83,7 +83,7 @@ Petch มอบให้ Natthasit **เขียนรายงานทั้�
 - ตาราง เป้า / วัดได้ / ผ่าน? ทุกเป้าในหัวข้อ 1
 - ตัวที่ไม่ผ่าน เขียนตรง ๆ พร้อมเหตุผลและทางแก้ (กรรมการให้คะแนนการวิเคราะห์ ไม่หักเพราะยอมรับข้อจำกัด):
   - choke latency เฉลี่ย 3.12 s เกินเป้าเล็กน้อย (ไม่นับครั้งแรก 2.70 s)
-  - **AI choke** recall ทั้งระบบต่ำ (ติดประมาณ 2 จาก 14 ครั้ง) เพราะต้องไอห่างกัน 2–2.5 s พอดี (โมเดลฟังทีละ 2 s) → งานต่อ: ขยาย `CHOKE_WINDOW_MS` เป็น 8 s, คำนวณ conf หลังไอครั้งที่ 3 จบ แยกให้ชัดจากความแม่นของโมเดลบนชุดทดสอบ (**แกรู้ดีที่สุด**)
+  - **AI choke** recall ทั้งระบบต่ำ (ติดประมาณ 2 จาก 14 ครั้ง) เพราะต้องไอห่างกัน 2–2.5 s พอดี (โมเดลฟังทีละ 2 s) → ขยาย `CHOKE_WINDOW_MS` เป็น 8 s และลด `COUGH_THRESHOLD` เป็น 0.4 แล้ว (7 ธ.ค., ยังไม่ได้ทดสอบซ้ำ) งานต่อ: คำนวณ conf หลังไอครั้งที่ 3 จบ แยกให้ชัดจากความแม่นของโมเดลบนชุดทดสอบ (**แกรู้ดีที่สุด**)
 - เทียบกับระบบในหัวข้อ 2 ด้วยตัวเลข (ForeSite RCT ไม่ลดแรงกด → ต้องลงมือทำ ไม่ใช่แค่แสดงผล)
 - บทเรียนจากบั๊กที่เจอและแก้แล้ว:
   1. notifier หยุดฟัง Firebase หลังเน็ตหลุด (F1, 4 ธ.ค.)

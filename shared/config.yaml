@@ -30,9 +30,9 @@ pressure:
   pressure_action: raise   # notify | raise  (ทีมตัดสินในประชุมแรก)
 
 audio:
-  choke_conf: 0.70
+  choke_conf: 0.40   # ต้อง <= COUGH_THRESHOLD ของ Node2 (0.4) ไม่งั้น choke ที่ conf ต่ำถูกทิ้ง (7 ธ.ค.)
   choke_count: 3
-  choke_window_s: 5
+  choke_window_s: 8  # Node2 hardcode CHOKE_WINDOW_MS 8000 ใน cough_detector.ino ต้องแก้คู่กัน
 
 temperature:
   fever_c: 37.5
