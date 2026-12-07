@@ -6,7 +6,7 @@
 
 ## กฎสำคัญ (ห้ามละเมิด)
 
-- **ห้าม Claude Code รัน `git commit`, `git push` หรือสร้าง Pull Request เด็ดขาด** แก้ไฟล์ได้อย่างเดียว คนในทีม review, commit, push เองด้วยบัญชีตัวเอง (ไม่อยากให้มีชื่อ Claude ใน GitHub) ใช้ git แบบอ่านอย่างเดียวได้ (`status`, `diff`, `log`) ห้ามใส่บรรทัด Co-Authored-By หรือ attribution ใดๆ (`tools/hooks/commit-msg` บล็อกไว้แล้ว)
+- **ห้าม Claude Code รัน `git commit`, `git push` หรือสร้าง Pull Request Claude Code commit, push, merge PR ได้เมื่อ Petch สั่ง ใช้บัญชี Hexrtz ห้ามใส่ Co-Authored-By หรือ attribution ใดๆ (tools/hooks/commit-msg บล็อกไว้แล้ว)** แก้ไฟล์ได้อย่างเดียว คนในทีม review, commit, push เองด้วยบัญชีตัวเอง (ไม่อยากให้มีชื่อ Claude ใน GitHub) ใช้ git แบบอ่านอย่างเดียวได้ (`status`, `diff`, `log`) ห้ามใส่บรรทัด Co-Authored-By หรือ attribution ใดๆ (`tools/hooks/commit-msg` บล็อกไว้แล้ว)
 - ทุกคนต้อง commit งานตัวเองด้วยบัญชีตัวเอง (M8 และ peer factor ดูจาก Git history)
 - โค้ดที่ AI ช่วยเขียน เจ้าของต้องอธิบายได้ตอน Q&A ไม่งั้นอาจได้ 0 ในส่วนนั้น อธิบายโค้ดให้เจ้าของเข้าใจทุกครั้ง
 - บันทึกการใช้ AI ลง `docs/ai-usage.md` (ข้อ 4.6 ของรายงาน)
