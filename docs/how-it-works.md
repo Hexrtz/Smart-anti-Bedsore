@@ -130,8 +130,8 @@
 | front end / feature extraction | ขั้นแปลงเสียงดิบให้เป็น input ของโมเดล | `cough_frontend.h` |
 | normalise | ปรับค่าให้อยู่ช่วงมาตรฐานด้วย mean/std | ก่อนป้อนโมเดล |
 | softmax | แปลงคะแนนของโมเดลเป็นความน่าจะเป็นรวม = 1 | ได้ p(cough) |
-| confidence (conf) | ความมั่นใจของผล 0–1 | choke ต้อง ≥ 0.70 |
-| threshold | เส้นแบ่งตัดสิน | p_cough ≥ 0.5 = ไอ |
+| confidence (conf) | ความมั่นใจของผล 0–1 | choke ต้อง ≥ 0.40 (ลดจาก 0.70 เมื่อ 7 ธ.ค.) |
+| threshold | เส้นแบ่งตัดสิน | p_cough ≥ 0.4 = ไอ (ลดจาก 0.5 เมื่อ 7 ธ.ค.) |
 | quantization (int8) | แปลงตัวเลขในโมเดลจาก float 32 บิตเป็นจำนวนเต็ม 8 บิต เล็กและเร็วขึ้น | โมเดล 29.8 KB |
 | tensor arena | หน่วยความจำก้อนเดียวที่ TFLite Micro ใช้คำนวณ | 96 KB |
 | parameters | จำนวนน้ำหนักในโมเดล | 23,603 |
@@ -191,7 +191,7 @@
 | แผลกดทับ (bedsore / pressure ulcer) | แผลจากผิวหนังถูกกดนานจนเลือดไปเลี้ยงไม่พอ | ปัญหาที่ระบบแก้ |
 | dwell | เวลากดทับสะสมของแต่ละจุด | เกิน 120 นาที = แจ้งเตือน |
 | `time_scale` | ตัวคูณเวลาตอนเดโม | 60 = 1 วินาทีจริงนับเป็น 1 นาที |
-| choke (สำลัก) | ในระบบเรา = ไอ 3 ครั้งภายใน 5 วินาที | ยกพนักพิงอัตโนมัติ |
+| choke (สำลัก) | ในระบบเรา = ไอ 3 ครั้งภายใน 8 วินาที | ยกพนักพิงอัตโนมัติ |
 | backrest (พนักพิง) | ส่วนหลังของเตียงที่ยกได้ 0–45° | state: flat, moving, up, fault |
 | Fowler position | ท่ากึ่งนั่ง ยกศีรษะสูง ลดการสำลัก | เหตุผลที่ยกพนักพิง |
 | pull cord | สายดึงเรียกผู้ดูแล | Node1 GPIO 10 |
@@ -350,10 +350,12 @@ cordTask [บรรทัด 246, priority 3 > loop]
 - ผลบน test split: accuracy 0.974, cough recall 0.981, cough F1 0.977, int8 ลดลงไม่ถึง 0.5 จุด%
 
 **โมเดลมี 3 คลาส แต่ contract มี `choke`?** choke ไม่ได้มาจากโมเดลตรงๆ แต่มาจากกฎใน `report_task`:
-1. หน้าต่างที่ `p_cough ≥ 0.5` ติดกัน = ไอ 1 ครั้ง (เก็บค่า p สูงสุดของครั้งนั้น)
-2. ไอครบ **3 ครั้งภายใน 5 วินาที** = choke, `conf` = ค่าเฉลี่ย p สูงสุดของ 3 ครั้ง
+1. หน้าต่างที่ `p_cough ≥ 0.4` (`COUGH_THRESHOLD`) ติดกัน = ไอ 1 ครั้ง (เก็บค่า p สูงสุดของครั้งนั้น)
+2. ไอครบ **3 ครั้งภายใน 8 วินาที** (`CHOKE_WINDOW_MS`) = choke, `conf` = ค่าเฉลี่ย p สูงสุดของ 3 ครั้ง
 3. ส่ง `audio choke` แบบแซงคิว ครั้งเดียวต่อหนึ่งชุดไอ
-4. Gateway ยกเตียงเมื่อ `conf ≥ 0.70` (`audio.choke_conf`)
+4. Gateway ยกเตียงเมื่อ `conf ≥ 0.40` (`audio.choke_conf`) ตั้งเท่ากับเกณฑ์ไอ เพราะ conf เป็นค่าเฉลี่ยของไอที่แต่ละครั้ง ≥ 0.4 อยู่แล้ว choke จึงไม่ถูกทิ้ง
+
+ค่าเดิมคือ 0.5 / 5 s / 0.70 ทดสอบ 5 ธ.ค. ติด choke ราว 2 จาก 14 ครั้ง เพราะต้องไอห่างกัน 2–2.5 s พอดี Natthasit จึงปรับเมื่อ 7 ธ.ค. (PR #13) ให้ไอห่างกันได้ 2–4 s
 
 ### 4.3 การเทรน (`node2/experiment/`)
 - ข้อมูล: COUGHVID (ไอ), ESC-50 (เสียงรอบตัว + ไอ), Speech Commands + Common Voice ไทย (คำพูด), background noise
@@ -393,7 +395,7 @@ cordTask [บรรทัด 246, priority 3 > loop]
 
 | เงื่อนไข | event (severity) | เตียง |
 | --- | --- | --- |
-| `audio` label `choke` และ conf ≥ 0.70 | `choke` (critical) | ยกพนักพิงทันที |
+| `audio` label `choke` และ conf ≥ 0.40 | `choke` (critical) | ยกพนักพิงทันที |
 | `emergency` สายดึง | `pull_cord` (critical) | ไม่ขยับ |
 | dwell จุดใดก็ได้ ≥ 120 นาที | `pressure` (warn) | ยก (`pressure_action: raise`) |
 | `body_c` ≥ 37.5 °C ต่อเนื่อง 60 s | `fever` (warn) | ไม่ขยับ |
@@ -490,8 +492,8 @@ commands/backrest                   {action:up|down|reset, by, ts, status:pendin
 
 ### A. ผู้ป่วยสำลัก (AI closed loop, M4)
 1. INMP441 → `audio_task` เก็บเสียง → ทุก 0.5 s `infer_task` รันโมเดล (~310 ms)
-2. `report_task` นับไอครบ 3 ครั้งใน 5 s → `net_send("audio", choke, front=true)` แซงคิว
-3. UDP → Gateway `receiver` ตอบ ACK → `rules.on_message` เห็น `choke` conf ≥ 0.70
+2. `report_task` นับไอครบ 3 ครั้งใน 8 s → `net_send("audio", choke, front=true)` แซงคิว
+3. UDP → Gateway `receiver` ตอบ ACK → `rules.on_message` เห็น `choke` conf ≥ 0.40
 4. สร้าง event `choke` (critical) เข้า outbox **และ** สั่ง `motor.go("up")` ทันที (ไม่รอ Cloud)
 5. Firebase `events/` → Notifier ส่ง Telegram (เฉลี่ย 3.12 s, ไม่นับครั้งแรก 2.70 s) + Dashboard ดังบี๊บ
 6. ไม่มีคนกดรับทราบ → ส่งซ้ำทุก 2 นาที
@@ -577,7 +579,7 @@ Node เก็บในคิว 20 ข้อความ ต่อใหม่�
 โมเดลแม่นต่อหน้าต่าง (ไอแต่ละครั้งมั่นใจ 0.81–0.99) ปัญหาอยู่ที่กฎนับไอ หน้าต่าง 1 s เลื่อนทีละ 0.5 s ไอติดกันเร็วกว่า ~2 s ถูกรวมเป็นครั้งเดียว ไอห่างเกิน ~2.5 s ครั้งที่สามหลุดกรอบ 5 s ช่วงที่นับได้จึงแคบมาก บวกกับสายไมค์บนบอร์ดทดลองหลวม แผนแก้: ขยายกรอบเป็น ~8 s และแยกไอที่ติดกันด้วยการหาจุดดับของพลังงานเสียง
 
 **3 คลาส แต่ส่ง choke ได้ยังไง?**
-choke = ไอ 3 ครั้งใน 5 s (กฎใน `report_task`) ไม่ใช่คลาสของโมเดล
+choke = ไอ 3 ครั้งใน 8 s (กฎใน `report_task`) ไม่ใช่คลาสของโมเดล
 
 **ทำไม int8?**
 ขนาดเล็กลง ~4 เท่า (29.8 KB) คำนวณด้วยจำนวนเต็มเร็วกว่า float ความแม่นลดไม่ถึง 0.5 จุด% ใส่ใน SRAM/PSRAM ของ ESP32-S3 ได้สบาย
