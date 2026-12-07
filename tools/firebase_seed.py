@@ -71,7 +71,7 @@ AQ_BASE_RAW = 9000
 #   - วันที่ใน history/{yyyy-mm-dd} ใช้ local time ของเครื่องที่รัน (บน Pi = เวลาไทย) ไม่ใช่ UTC
 #   - dwell_s ที่ Node ส่งมา คูณ demo time_scale แล้ว (Gateway แค่หาร 60 เป็น dwell_min)
 #   - audio.choke_count / choke_window_s ยังไม่ใช้: ตอนนี้ได้ label "choke" ครั้งเดียวก็สร้าง event
-#     รอตกลงว่า Node หรือ Gateway เป็นคนนับ 3 ครั้งใน 5 วินาที
+#     รอตกลงว่า Node หรือ Gateway เป็นคนนับ 3 ครั้งใน 8 วินาที (ตอนนี้ Node2 นับเอง)
 
 MOVE_S = 1.0          # เวลาที่พนักพิงอยู่ในสถานะ moving (ตามที่ Dashboard ต้องการทดสอบ)
 FW = "1.0.0"
