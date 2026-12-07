@@ -1,11 +1,18 @@
 {
+  {
   "permissions": {
-    "deny": [
+    "allow": [
+      "Read(//Users/petch/.platformio/penv/bin/**)",
+      "Read(//dev/**)",
+      "Bash(git switch:*)",
+      "Bash(git merge:*)",
+      "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git push:*)",
       "Bash(gh pr:*)"
     ]
-  },
+  }
+},
   "attribution": {
     "commit": "",
     "pr": ""

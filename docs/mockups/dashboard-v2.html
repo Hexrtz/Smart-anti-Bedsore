@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Anti-Bedsore · แผงติดตามผู้ป่วย (Mockup)</title>
+<!-- Mockup สำหรับทีม: ข้อมูลทั้งหมดเป็นข้อมูลจำลอง ไม่ได้ต่อ Firebase -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0B3B3E; --ink-2: #47676A; --ink-3: #7F9A9C;
+    --teal: #1FA595; --teal-d: #0E6E66; --teal-dd: #0B4144; --mint: #E8F5F2; --mint-2: #D3ECE7;
+    --bg: #F2F7F6; --card: #FFFFFF; --line: #DDE9E7;
+    --ok: #1F9D6B; --ok-bg: #E4F5EC;
+    --warn: #C98410; --warn-bg: #FDF3E1;
+    --bad: #D6453F; --bad-bg: #FCE9E8;
+    --info: #2F78C9; --info-bg: #E6F0FB;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(11,65,68,.06), 0 4px 14px rgba(11,65,68,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "IBM Plex Sans Thai", system-ui, sans-serif; color: var(--ink); background: var(--bg); font-size: 15px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+  /* ---------- top bar */
+  header.top { background: var(--teal-dd); color: #fff; padding: 0 28px; height: 64px; display: flex; align-items: center; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { width: 38px; height: 38px; border-radius: 10px; background: var(--teal); display: grid; place-items: center; }
+  .brand h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  .brand small { display: block; font-size: 12px; color: #9CCFC8; font-weight: 400; }
+  .bed-pill { margin-left: 18px; padding: 6px 14px; border-radius: 8px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); font-size: 14px; }
+  .bed-pill b { font-weight: 600; }
+  .top-right { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 13px; color: #CDE7E3; }
+  .live { display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #3BD68F; box-shadow: 0 0 0 4px rgba(59,214,143,.18); }
+  .user { padding-left: 18px; border-left: 1px solid rgba(255,255,255,.16); }
+
+  main { padding: 22px 28px 36px; max-width: 1520px; margin: 0 auto; }
+
+  /* ---------- status banner */
+  .banner { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: var(--radius); background: var(--ok-bg); border: 1px solid #BFE6D2; margin-bottom: 18px; }
+  .banner.alert { background: var(--bad-bg); border-color: #F2C3C0; }
+  .banner .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; flex: none; }
+  .banner.alert .ic { background: var(--bad); }
+  .banner b { font-size: 16px; }
+  .banner span { color: var(--ink-2); }
+  .banner .meta { margin-left: auto; color: var(--ink-2); font-size: 13px; }
+
+  /* ---------- KPI row */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; border: 1px solid var(--line); }
+  .kpi .lbl { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+  .kpi .val { font-size: 30px; font-weight: 700; margin: 6px 0 2px; line-height: 1.15; }
+  .kpi .val small { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+  .kpi .ref { font-size: 12.5px; color: var(--ink-3); }
+
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); }
+  .chip.info { background: var(--info-bg); color: var(--info); }
+  .chip.mute { background: #EEF2F2; color: var(--ink-2); }
+
+  /* ---------- panels */
+  .grid { display: grid; grid-template-columns: 1.05fr 1fr 1fr; gap: 18px; }
+  .panel { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); padding: 18px 20px; }
+  .panel-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 12px; }
+  .panel-h .sub { order: 3; flex-basis: 100%; }
+  .panel-h h2 { font-size: 17px; margin: 0; font-weight: 600; }
+  .panel-h .sub { font-size: 12.5px; color: var(--ink-3); }
+  .panel-h .right { margin-left: auto; font-size: 12.5px; color: var(--ink-3); }
+  .stack { display: flex; flex-direction: column; gap: 18px; }
+
+  /* pressure map */
+  .pmap { display: grid; grid-template-columns: 200px 1fr; gap: 18px; align-items: start; }
+  .body-svg { width: 100%; height: auto; display: block; }
+  table.pts { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.pts th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3); padding: 0 0 6px; border-bottom: 1px solid var(--line); }
+  table.pts td { padding: 8px 0; border-bottom: 1px solid #EEF4F3; vertical-align: middle; }
+  table.pts td.r { text-align: right; }
+  .bar { height: 7px; border-radius: 4px; background: #EEF4F3; overflow: hidden; width: 100%; margin-top: 5px; }
+  .bar > i { display: block; height: 100%; border-radius: 4px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* backrest */
+  .backrest { display: grid; grid-template-columns: 1fr 150px; gap: 14px; align-items: center; }
+  .state-box { text-align: center; border-radius: 12px; background: var(--mint); padding: 12px 8px; }
+  .state-box .big { font-size: 26px; font-weight: 700; color: var(--teal-d); }
+  .state-box .s { font-size: 12.5px; color: var(--ink-2); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 8px; margin-top: 14px; }
+  button { font: inherit; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 10px 12px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--teal-d); color: #fff; border-color: var(--teal-d); }
+  button:hover { filter: brightness(.97); }
+  .cmdlog { margin-top: 12px; font-size: 13px; color: var(--ink-2); background: #F6FAF9; border-radius: 10px; padding: 9px 12px; }
+
+  /* vitals */
+  .vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .vital { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .vital .lbl { font-size: 13px; color: var(--ink-2); display: flex; justify-content: space-between; align-items: center; }
+  .vital .val { font-size: 26px; font-weight: 700; margin: 4px 0; }
+  .vital .val small { font-size: 14px; font-weight: 500; color: var(--ink-2); margin-left: 3px; }
+  .vital .ref { font-size: 12px; color: var(--ink-3); line-height: 1.45; }
+  .scale { position: relative; height: 6px; border-radius: 3px; margin: 8px 0 4px; background: linear-gradient(90deg, #8FD3B6 0%, #8FD3B6 40%, #F4CF86 40%, #F4CF86 70%, #F2A29E 70%); }
+  .scale i { position: absolute; top: -4px; width: 3px; height: 14px; background: var(--ink); border-radius: 2px; }
+
+  /* events */
+  .ev { display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid #EEF4F3; }
+  .ev:last-child { border-bottom: 0; }
+  .ev .sev { width: 4px; border-radius: 2px; flex: none; }
+  .ev .t { font-weight: 600; font-size: 14.5px; display: flex; gap: 8px; align-items: center; }
+  .ev .d { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .ev .ack { font-size: 12.5px; color: var(--ok); margin-top: 3px; }
+  .ev .time { margin-left: auto; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; text-align: right; }
+  .ev button { padding: 5px 12px; font-size: 12.5px; margin-top: 6px; }
+
+  /* devices */
+  table.dev { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.dev th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  table.dev td { padding: 9px 0; border-bottom: 1px solid #EEF4F3; }
+  .sig { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; margin-right: 6px; vertical-align: -2px; }
+  .sig i { width: 3px; background: #CFDEDC; border-radius: 1px; }
+  .sig i.on { background: var(--teal); }
+
+  /* history */
+  .hist { margin-top: 18px; }
+  .hist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; margin-left: auto; }
+  .seg button { border: 0; border-radius: 0; padding: 6px 14px; font-weight: 500; }
+  .seg button.on { background: var(--teal-d); color: #fff; }
+  .chart-t { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+  .chart-k { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+  .chart-k i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  svg.chart { width: 100%; height: 190px; display: block; }
+  footer { text-align: center; color: var(--ink-3); font-size: 12px; margin-top: 22px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-5 4 10 2-5h8"/></svg>
+    </div>
+    <h1>Smart Anti-Bedsore<small>ระบบติดตามผู้ป่วยติดเตียง</small></h1>
+  </div>
+  <div class="bed-pill">เตียง <b>01</b> · ห้องพักฟื้น</div>
+  <div class="top-right">
+    <span class="live"><span class="dot"></span>เชื่อมต่อแล้ว · อัปเดตล่าสุด <b class="num" id="clock">--:--:--</b></span>
+    <span class="user">ผู้ดูแล: nurse1</span>
+  </div>
+</header>
+
+<main>
+  <!-- สรุปสถานะรวมในประโยคเดียว -->
+  <div class="banner" id="banner">
+    <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+    <div><b id="banner-t">สถานะผู้ป่วยปกติ</b><br><span id="banner-d">ไม่มีเหตุการณ์ที่ต้องดำเนินการ · จุดที่กดนานที่สุดยังไม่ถึงเวลาพลิกตัว</span></div>
+    <div class="meta">ตรวจสอบโดยระบบอัตโนมัติทุก 1 วินาที</div>
+  </div>
+
+  <!-- ตัวเลขสำคัญ 5 ค่า -->
+  <section class="kpis">
+    <div class="kpi">
+      <div class="lbl">ต้องพลิกตัวในอีก</div>
+      <div class="val num" id="k-turn">78<small>นาที</small></div>
+      <div class="ref"><span class="chip ok" id="k-turn-chip">ปกติ</span> สะโพกซ้ายกดนานสุด <span class="num" id="k-turn-pt">42</span> / 120 นาที</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">อุณหภูมิร่างกาย</div>
+      <div class="val num">36.7<small>°C</small></div>
+      <div class="ref"><span class="chip ok">ไม่มีไข้</span> เกณฑ์ไข้ ≥ 37.5 °C</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">พนักพิงเตียง</div>
+      <div class="val">ราบ<small class="num">0°</small></div>
+      <div class="ref"><span class="chip info">พร้อมใช้งาน</span> ยกได้สูงสุด 45°</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">เสียงที่ตรวจจับ (AI)</div>
+      <div class="val">เงียบ<small>ไม่พบเสียงไอ</small></div>
+      <div class="ref"><span class="chip ok">ปกติ</span> ไอ ≥ 3 ครั้งใน 5 วินาที = สำลัก</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">แจ้งเตือนที่ยังไม่รับทราบ</div>
+      <div class="val num" id="k-unack">0<small>รายการ</small></div>
+      <div class="ref"><span class="chip ok" id="k-unack-chip">ไม่มีค้าง</span> ส่ง Telegram ทุกครั้ง</div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <!-- คอลัมน์ 1: แรงกดทับ -->
+    <div class="panel">
+      <div class="panel-h"><h2>แผนที่แรงกดทับ</h2><span class="sub">เวลาที่แต่ละจุดถูกกดต่อเนื่อง · มองจากเพดาน หัวเตียงอยู่ด้านบน</span><span class="right">กำหนดพลิกตัวทุก 120 นาที</span></div>
+      <div class="pmap">
+        <svg class="body-svg" viewBox="0 0 210 420" aria-label="ตำแหน่งเซนเซอร์บนตัวผู้ป่วย">
+          <rect x="18" y="6" width="174" height="408" rx="18" fill="#F3F8F7" stroke="#D3E3E1" stroke-width="2"/>
+          <line x1="22" y1="158" x2="188" y2="158" stroke="#B9CFCC" stroke-dasharray="5 5"/>
+          <text x="186" y="152" font-size="9" fill="#7F9A9C" text-anchor="end">แนวพับพนักพิง</text>
+          <g fill="#DCE8E6">
+            <circle cx="105" cy="52" r="26"/>
+            <rect x="58" y="84" width="94" height="150" rx="30"/>
+            <rect x="66" y="222" width="34" height="176" rx="16"/>
+            <rect x="110" y="222" width="34" height="176" rx="16"/>
+            <rect x="34" y="96" width="22" height="120" rx="11"/>
+            <rect x="154" y="96" width="22" height="120" rx="11"/>
+          </g>
+          <g id="pts"></g>
+          <text x="40" y="410" font-size="9" fill="#7F9A9C">ขวาผู้ป่วย</text>
+          <text x="170" y="410" font-size="9" fill="#7F9A9C" text-anchor="end">ซ้ายผู้ป่วย</text>
+        </svg>
+        <div>
+          <table class="pts">
+            <thead><tr><th>จุด</th><th class="r">กดต่อเนื่อง</th></tr></thead>
+            <tbody id="pt-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:#CFDEDC"></i>ไม่มีแรงกด</span>
+        <span><i style="background:var(--ok)"></i>0–59 นาที ปลอดภัย</span>
+        <span><i style="background:var(--warn)"></i>60–119 นาที ควรเตรียมพลิกตัว</span>
+        <span><i style="background:var(--bad)"></i>≥ 120 นาที เกินกำหนด</span>
+      </div>
+    </div>
+
+    <!-- คอลัมน์ 2: พนักพิง + สัญญาณชีพ -->
+    <div class="stack">
+      <div class="panel">
+        <div class="panel-h"><h2>พนักพิงเตียง</h2><span class="right">เปลี่ยนสถานะล่าสุด 23:55:01</span></div>
+        <div class="backrest">
+          <svg viewBox="0 0 240 110" width="100%" aria-label="ภาพพนักพิง">
+            <line x1="10" y1="96" x2="230" y2="96" stroke="#C9DAD8" stroke-width="2"/>
+            <rect x="40" y="70" width="170" height="10" rx="5" fill="#9DB4B2"/>
+            <rect x="52" y="80" width="8" height="16" fill="#9DB4B2"/><rect x="192" y="80" width="8" height="16" fill="#9DB4B2"/>
+            <g id="rest" transform="rotate(0 108 75)"><rect x="40" y="64" width="70" height="10" rx="5" fill="var(--teal)"/></g>
+            <circle cx="108" cy="70" r="5" fill="#fff" stroke="var(--teal-dd)" stroke-width="2"/>
+            <text x="20" y="20" font-size="11" fill="#7F9A9C">หัวเตียง</text>
+          </svg>
+          <div class="state-box"><div class="big" id="rest-state">ราบ</div><div class="s num" id="rest-angle">มุม 0° · limit ล่างถูกกด</div></div>
+        </div>
+        <div class="btns">
+          <button class="primary" onclick="moveRest(45)">▲ ยกพนักพิง</button>
+          <button onclick="moveRest(0)">▼ ลดลงราบ</button>
+          <button onclick="note('รีเซ็ตสถานะมอเตอร์แล้ว')">รีเซ็ต</button>
+        </div>
+        <div class="cmdlog" id="cmdlog">คำสั่งล่าสุด: รีเซ็ตมอเตอร์ สำเร็จ · โดย nurse1 · 23:54:55</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><h2>สัญญาณชีพและสภาพห้อง</h2><span class="right">อัปเดตทุก 5 วินาที</span></div>
+        <div class="vitals">
+          <div class="vital">
+            <div class="lbl">อุณหภูมิร่างกาย <span class="chip ok">ปกติ</span></div>
+            <div class="val num">36.7<small>°C</small></div>
+            <div class="ref">วัดที่หน้าผากแบบไม่สัมผัส (MLX90614)<br>มีไข้เมื่อ ≥ 37.5 °C ต่อเนื่อง 60 วินาที</div>
+          </div>
+          <div class="vital">
+            <div class="lbl">อุณหภูมิห้อง <span class="chip warn">ค่อนข้างร้อน</span></div>
+            <div class="val num">30.3<small>°C</small></div>
+            <div class="ref">DHT22 ที่ Gateway<br>ช่วงแนะนำ 24–28 °C</div>
+          </div>
+          <div class="vital">
+            <div class="lbl">ความชื้นสัมพัทธ์ <span class="chip warn">ชื้นสูง</span></div>
+            <div class="val num">74<small>%RH</small></div>
+            <div class="ref">DHT22 ที่ Gateway<br>ช่วงแนะนำ 40–60 %RH</div>
+          </div>
+          <div class="vital">
+            <div class="lbl">คุณภาพอากาศ <span class="chip ok">ปกติ</span></div>
+            <div class="val num">0.99<small>เท่าของค่าปกติ</small></div>
+            <div class="scale"><i style="left:33%"></i></div>
+            <div class="ref">MQ-135 · 1.0 = อากาศตอนตั้งค่า ยิ่งสูงยิ่งแย่<br>≥ 1.2 มีกลิ่น/ควัน · ≥ 1.5 อากาศแย่</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- คอลัมน์ 3: แจ้งเตือน + อุปกรณ์ -->
+    <div class="stack">
+      <div class="panel">
+        <div class="panel-h"><h2>เหตุการณ์และการแจ้งเตือน</h2><span class="right">ล่าสุด 50 รายการ</span></div>
+        <div id="events"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>สถานะอุปกรณ์</h2><span class="right num">3/3 ออนไลน์</span></div>
+        <table class="dev">
+          <thead><tr><th>อุปกรณ์</th><th>หน้าที่</th><th>สัญญาณ Wi-Fi</th><th>สถานะ</th></tr></thead>
+          <tbody>
+            <tr><td><b>Node 1</b></td><td>แรงกด 6 จุด + สายดึง</td><td><span class="sig"><i class="on" style="height:5px"></i><i class="on" style="height:8px"></i><i class="on" style="height:11px"></i><i style="height:14px"></i></span><span class="num">-56 dBm</span></td><td><span class="chip ok">ออนไลน์</span></td></tr>
+            <tr><td><b>Node 2</b></td><td>เสียง (AI) + วัดไข้</td><td><span class="sig"><i class="on" style="height:5px"></i><i class="on" style="height:8px"></i><i class="on" style="height:11px"></i><i style="height:14px"></i></span><span class="num">-59 dBm</span></td><td><span class="chip ok">ออนไลน์</span></td></tr>
+            <tr><td><b>Gateway</b></td><td>สั่งเตียง + ส่งข้อมูลขึ้น Cloud</td><td><span class="mono" style="font-size:12px;color:var(--ink-3)">—</span></td><td><span class="chip ok">ออนไลน์</span></td></tr>
+          </tbody>
+        </table>
+        <div class="ref" style="font-size:12px;color:var(--ink-3);margin-top:8px">ไม่ได้รับข้อมูลเกิน 30 วินาที = ขาดการเชื่อมต่อ และแจ้งเตือนอัตโนมัติ</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- กราฟย้อนหลัง -->
+  <section class="panel hist">
+    <div class="panel-h"><h2>ข้อมูลย้อนหลัง</h2><span class="sub">ข้อมูลดิบจากเซนเซอร์ (history)</span>
+      <div class="seg"><button class="on">1 ชั่วโมง</button><button>24 ชั่วโมง</button></div>
+    </div>
+    <div class="hist-grid">
+      <div>
+        <p class="chart-t">อุณหภูมิ (°C)</p>
+        <div class="chart-k"><span><i style="background:var(--bad)"></i>ร่างกาย</span><span><i style="background:var(--info)"></i>ห้อง</span><span><i style="background:var(--warn);height:0;border-top:2px dashed var(--warn)"></i>เกณฑ์ไข้ 37.5</span></div>
+        <svg class="chart" id="c-temp"></svg>
+      </div>
+      <div>
+        <p class="chart-t">เวลากดต่อเนื่องที่สะโพก (นาที)</p>
+        <div class="chart-k"><span><i style="background:var(--teal-d)"></i>สะโพกซ้าย</span><span><i style="background:#8B6FD6"></i>สะโพกขวา</span><span><i style="background:var(--bad);height:0;border-top:2px dashed var(--bad)"></i>กำหนดพลิกตัว 120</span></div>
+        <svg class="chart" id="c-press"></svg>
+      </div>
+    </div>
+  </section>
+
+  <footer>Mockup สำหรับออกแบบ · ข้อมูลทั้งหมดเป็นข้อมูลจำลอง · CEDT Embedded System Final Project 2026</footer>
+</main>
+
+<script>
+// ---------- ข้อมูลจำลอง
+const LIMIT = 120;
+const points = [
+  { id: "shoulder_r", th: "ไหล่ขวา",   x: 70,  y: 108, min: 0,  on: false },
+  { id: "shoulder_l", th: "ไหล่ซ้าย",  x: 140, y: 108, min: 0,  on: false },
+  { id: "hip_r",      th: "สะโพกขวา",  x: 80,  y: 214, min: 37, on: true },
+  { id: "hip_l",      th: "สะโพกซ้าย", x: 130, y: 214, min: 42, on: true },
+  { id: "heel_r",     th: "ส้นเท้าขวา", x: 83,  y: 380, min: 18, on: true },
+  { id: "heel_l",     th: "ส้นเท้าซ้าย", x: 127, y: 380, min: 21, on: true },
+];
+const events = [
+  { sev: "bad", t: "มอเตอร์พนักพิงขัดข้อง", d: "สั่งยกแล้วไม่ถึงตำแหน่งภายใน 5 วินาที · ระบบหยุดมอเตอร์เพื่อความปลอดภัย", time: "04/12 23:54:52", ack: "nurse1 · 23:55:31" },
+  { sev: "warn", t: "อุปกรณ์ขาดการเชื่อมต่อ", d: "Node 1 ไม่ส่งข้อมูลเกิน 30 วินาที", time: "04/12 23:51:46", ack: "nurse1 · 23:54:24" },
+  { sev: "bad", t: "ตรวจพบเสียงสำลัก", d: "ความมั่นใจของโมเดล 79% · ระบบยกพนักพิงอัตโนมัติ", time: "04/12 20:22:47", ack: "Phatcharapon · 20:24:10" },
+  { sev: "warn", t: "เซนเซอร์วัดไข้ผิดปกติ", d: "Node 2: ไม่ได้ค่าจาก MLX90614 · ไม่ได้ส่งค่าที่ผิดขึ้นระบบ", time: "04/12 19:53:35", ack: "Phatcharapon · 19:54:14" },
+];
+const sevColor = { bad: "var(--bad)", warn: "var(--warn)", info: "var(--info)" };
+const sevName = { bad: "วิกฤต", warn: "เตือน", info: "ข้อมูล" };
+
+function level(p) {
+  if (!p.on) return { c: "#CFDEDC", chip: "mute", t: "ไม่มีแรงกด" };
+  if (p.min >= LIMIT) return { c: "var(--bad)", chip: "bad", t: "เกินกำหนด" };
+  if (p.min >= 60) return { c: "var(--warn)", chip: "warn", t: "เตรียมพลิกตัว" };
+  return { c: "var(--ok)", chip: "ok", t: "ปลอดภัย" };
+}
+
+function renderPoints() {
+  const g = document.getElementById("pts");
+  g.innerHTML = points.map(p => {
+    const L = level(p), r = 17, circ = 2 * Math.PI * r, frac = Math.min(p.min / LIMIT, 1);
+    return `<g>
+      <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#fff" stroke="#E2ECEA" stroke-width="5"/>
+      <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="${L.c}" stroke-width="5" stroke-linecap="round"
+        stroke-dasharray="${circ * frac} ${circ}" transform="rotate(-90 ${p.x} ${p.y})"/>
+      <text x="${p.x}" y="${p.y + 4}" font-size="12" font-weight="700" text-anchor="middle" fill="#0B3B3E">${p.on ? p.min : "–"}</text>
+    </g>`;
+  }).join("");
+  const order = ["shoulder_l", "shoulder_r", "hip_l", "hip_r", "heel_l", "heel_r"];
+  document.getElementById("pt-rows").innerHTML = order.map(id => {
+    const p = points.find(q => q.id === id), L = level(p);
+    return `<tr><td>${p.th}<div class="bar"><i style="width:${Math.min(p.min / LIMIT, 1) * 100}%;background:${L.c}"></i></div></td>
+      <td class="r">${p.on ? `<b class="num">${p.min}</b> <span style="color:var(--ink-3);font-size:12px">นาที</span>` : `<span style="color:var(--ink-3)">–</span>`}<br><span class="chip ${L.chip}">${L.t}</span></td></tr>`;
+  }).join("");
+  const top = points.filter(p => p.on).sort((a, b) => b.min - a.min)[0];
+  document.getElementById("k-turn").innerHTML = `${Math.max(LIMIT - top.min, 0)}<small>นาที</small>`;
+  document.getElementById("k-turn-pt").textContent = top.min;
+}
+
+function renderEvents() {
+  document.getElementById("events").innerHTML = events.map((e, i) => `
+    <div class="ev">
+      <div class="sev" style="background:${sevColor[e.sev]}"></div>
+      <div>
+        <div class="t"><span class="chip ${e.sev}">${sevName[e.sev]}</span>${e.t}</div>
+        <div class="d">${e.d}</div>
+        ${e.ack ? `<div class="ack">✓ รับทราบโดย ${e.ack}</div>` : `<button class="primary" onclick="ack(${i})">รับทราบ</button>`}
+      </div>
+      <div class="time num">${e.time}</div>
+    </div>`).join("");
+  const n = events.filter(e => !e.ack).length;
+  document.getElementById("k-unack").innerHTML = `${n}<small>รายการ</small>`;
+  const chip = document.getElementById("k-unack-chip");
+  chip.className = "chip " + (n ? "bad" : "ok"); chip.textContent = n ? "ต้องดำเนินการ" : "ไม่มีค้าง";
+  const b = document.getElementById("banner");
+  b.classList.toggle("alert", n > 0);
+  document.getElementById("banner-t").textContent = n ? `มีแจ้งเตือนที่ยังไม่รับทราบ ${n} รายการ` : "สถานะผู้ป่วยปกติ";
+  document.getElementById("banner-d").textContent = n ? "กรุณาตรวจสอบผู้ป่วยแล้วกด \"รับทราบ\" ในรายการด้านขวา" : "ไม่มีเหตุการณ์ที่ต้องดำเนินการ · จุดที่กดนานที่สุดยังไม่ถึงเวลาพลิกตัว";
+}
+function ack(i) { events[i].ack = "nurse1 · " + new Date().toLocaleTimeString("th-TH", { hour12: false }); renderEvents(); }
+function note(t) { document.getElementById("cmdlog").textContent = "คำสั่งล่าสุด: " + t + " · โดย nurse1 · " + new Date().toLocaleTimeString("th-TH", { hour12: false }); }
+function moveRest(deg) {
+  document.getElementById("rest").setAttribute("transform", `rotate(${-deg} 108 75)`);
+  document.getElementById("rest-state").textContent = deg ? "ยกแล้ว" : "ราบ";
+  document.getElementById("rest-angle").textContent = deg ? `มุม ${deg}° · limit บนถูกกด` : "มุม 0° · limit ล่างถูกกด";
+  note(deg ? "ยกพนักพิง สำเร็จใน 1.2 วินาที" : "ลดพนักพิง สำเร็จใน 1.9 วินาที");
+}
+
+// ---------- กราฟ (SVG ล้วน ข้อมูลจำลอง)
+function chart(id, series, yMin, yMax, refY, refColor, xLabels) {
+  const el = document.getElementById(id), W = el.clientWidth || 600, H = 190, L = 38, R = 12, T = 8, B = 24;
+  el.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const sx = i => L + (i / (series[0].d.length - 1)) * (W - L - R);
+  const sy = v => T + (1 - (v - yMin) / (yMax - yMin)) * (H - T - B);
+  let s = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = yMin + (k / 4) * (yMax - yMin), y = sy(v);
+    s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#EEF4F3"/>`;
+    s += `<text x="${L - 6}" y="${y + 4}" font-size="11" fill="#7F9A9C" text-anchor="end">${Math.round(v * 10) / 10}</text>`;
+  }
+  xLabels.forEach((t, k) => { const x = L + (k / (xLabels.length - 1)) * (W - L - R); s += `<text x="${x}" y="${H - 6}" font-size="11" fill="#7F9A9C" text-anchor="middle">${t}</text>`; });
+  s += `<line x1="${L}" x2="${W - R}" y1="${sy(refY)}" y2="${sy(refY)}" stroke="${refColor}" stroke-dasharray="6 5" stroke-width="1.5"/>`;
+  series.forEach(se => { s += `<polyline fill="none" stroke="${se.c}" stroke-width="2.2" stroke-linejoin="round" points="${se.d.map((v, i) => sx(i) + "," + sy(v)).join(" ")}"/>`; });
+  el.innerHTML = s;
+}
+const N = 60, rnd = (a) => (Math.random() - 0.5) * a;
+const body = Array.from({ length: N }, (_, i) => 36.6 + Math.sin(i / 9) * 0.08 + rnd(0.08));
+const room = Array.from({ length: N }, (_, i) => 30.2 + Math.sin(i / 14) * 0.15 + rnd(0.05));
+const hipL = Array.from({ length: N }, (_, i) => i < 18 ? 0 : i - 18);
+const hipR = Array.from({ length: N }, (_, i) => i < 23 ? (i < 8 ? 0 : 0) : i - 23);
+const xl = ["00:10", "00:25", "00:40", "00:55", "01:10"];
+function drawCharts() {
+  chart("c-temp", [{ d: room, c: "var(--info)" }, { d: body, c: "var(--bad)" }], 26, 38, 37.5, "var(--warn)", xl);
+  chart("c-press", [{ d: hipL, c: "var(--teal-d)" }, { d: hipR, c: "#8B6FD6" }], 0, 130, 120, "var(--bad)", xl);
+}
+drawCharts(); window.addEventListener("resize", drawCharts);
+
+function tick() { document.getElementById("clock").textContent = new Date().toLocaleTimeString("th-TH", { hour12: false }); }
+setInterval(tick, 1000); tick();
+renderPoints(); renderEvents();
+</script>
+</body>
+</html>
